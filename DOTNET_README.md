@@ -67,6 +67,23 @@ tracker list --project MyProject
 tracker list --from "2024-01-01" --to "2024-01-31"
 ```
 
+### Generate time report
+
+```bash
+tracker report --this day
+tracker report --this week
+tracker report --this month
+tracker report --this 2024-01-15
+```
+
+### Export tasks to CSV
+
+```bash
+tracker export --file timetracker.csv
+tracker export --file timetracker.csv --project MyProject
+tracker export --file timetracker.csv --from "2024-01-01" --to "2024-01-31"
+```
+
 ## Configuration
 
 Configuration and task history are stored in `~/.TimeTracker/`
@@ -85,3 +102,5 @@ Configuration and task history are stored in `~/.TimeTracker/`
 - **Time override**: Specify different start/stop times with `--at`
 - **Task history**: View historical tasks with filtering
 - **Status tracking**: See all registered projects
+- **Time reports**: Generate daily, weekly, monthly reports
+- **CSV export**: Export tasks to CSV for analysis

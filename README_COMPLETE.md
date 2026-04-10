@@ -42,7 +42,7 @@ dotnet run -- start --project OTRS --tag ".NET-Test"
 
 ## Key Features
 
-### ✅ Complete Feature Parity (8 Commands)
+### ✅ Complete Feature Parity (10 Commands)
 - init - Initialize projects
 - start - Start time tracking
 - stop - Stop time tracking
@@ -51,6 +51,8 @@ dotnet run -- start --project OTRS --tag ".NET-Test"
 - continue - Restart last task
 - status - Show all projects
 - list - View tracked tasks
+- report - Generate time reports
+- export - Export to CSV file
 
 ### ✅ Perl Data Format
 - `.trc` files in `YYYY/MM/` structure
@@ -90,7 +92,7 @@ Program.cs
 │   └── Directory detection
 │
 └── CommandFactory
-    └── 8 subcommands (init, start, stop, etc.)
+    └── 10 subcommands (init, start, stop, current, append, continue, status, list, report, export)
 ```
 
 ---
@@ -253,8 +255,8 @@ dotnet build --configuration Release
 ### Future Features
 - Unit tests
 - Configuration files
-- Report generation
-- Data export (CSV, Excel)
+- ✅ Report generation (DONE)
+- ✅ Data export CSV (DONE)
 - Web API version
 - Desktop GUI
 
@@ -338,13 +340,17 @@ Your TimeTracker is now:
 ✅ 100% compatible with Perl version  
 ✅ Works with existing data immediately  
 ✅ Writes new data in identical format  
+✅ Generates time reports (daily, weekly, monthly)  
+✅ Exports tasks to CSV format  
 ✅ Ready for production use  
 
-**No migration. No conversion. Just use it!**
+**All 10 commands fully functional!**
 
 ---
 
 **For questions, see: PERL_COMPATIBILITY.md**
+
+**For CSV export, see: REPORT_COMMAND.md and CONTINUE_COMMAND_AT_OPTION.md**
 
 **To get started, see: QUICKSTART.md**
 

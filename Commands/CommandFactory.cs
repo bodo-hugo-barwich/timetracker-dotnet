@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using CsvHelper;
+using TimeTracker.Models;
 using TimeTracker.Services;
 
 namespace TimeTracker.Commands;
@@ -462,29 +465,38 @@ public class CommandFactory
                     return;
                 }
 
-                // Build CSV content
-                var csvLines = new List<string>();
-
-                // Add header
-                csvLines.Add("Project | Tag | Duration | Start | Stop");
-
-                // Add task rows
-                foreach (var task in tasks.OrderBy(t => t.Start))
+                // Export to CSV using CsvHelper
+                using (var stream = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (var writer = new StreamWriter(stream, System.Text.Encoding.UTF8))
+                using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
                 {
-                    var duration = task.Duration ?? TimeSpan.Zero;
-                    var durationStr = FormatDuration(duration);
-                    var startStr = task.Start.ToString("dd.MM.yyyy HH:mm:ss");
-                    var stopStr = task.Stop?.ToString("dd.MM.yyyy HH:mm:ss") ?? "";
-                    var tagsStr = task.Tags != null && task.Tags.Count > 0 
-                        ? string.Join(", ", task.Tags) 
-                        : "";
+                    // Write header
+                    csv.WriteField("Project");
+                    csv.WriteField("Tags");
+                    csv.WriteField("Duration");
+                    csv.WriteField("Start");
+                    csv.WriteField("Stop");
+                    csv.NextRecord();
 
-                    var line = $"{task.Project} | {tagsStr} | {durationStr} | {startStr} | {stopStr}";
-                    csvLines.Add(line);
+                    // Write task records
+                    foreach (var task in tasks.OrderBy(t => t.Start))
+                    {
+                        var duration = task.Duration ?? TimeSpan.Zero;
+                        var durationStr = FormatDuration(duration);
+                        var startStr = task.Start.ToString("dd.MM.yyyy HH:mm:ss");
+                        var stopStr = task.Stop?.ToString("dd.MM.yyyy HH:mm:ss") ?? "";
+                        var tagsStr = task.Tags != null && task.Tags.Count > 0 
+                            ? string.Join(", ", task.Tags) 
+                            : "";
+
+                        csv.WriteField(task.Project);
+                        csv.WriteField(tagsStr);
+                        csv.WriteField(durationStr);
+                        csv.WriteField(startStr);
+                        csv.WriteField(stopStr);
+                        csv.NextRecord();
+                    }
                 }
-
-                // Write to file
-                File.WriteAllLines(file, csvLines);
 
                 Console.WriteLine($"Exported {tasks.Count} tasks to {Path.GetFullPath(file)}");
             }

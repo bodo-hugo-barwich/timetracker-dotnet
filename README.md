@@ -1,4 +1,4 @@
-# TimeTracker .NET 10 - Project Index
+# Time Tracker .NET 10 - Project Index
 
 ## 📋 Project Overview
 
@@ -25,7 +25,7 @@ This is a complete rewrite of the Perl-based **App::TimeTracker** as a modern **
 - **Services/TaskService.cs** - Task operations (start, stop, continue, append)
 
 #### Commands
-- **Commands/CommandFactory.cs** - System.CommandLine command definitions (8 subcommands)
+- **Commands/CommandFactory.cs** - System.CommandLine command definitions (10 subcommands)
 
 ### Configuration
 - **TimeTracker.csproj** - .NET 10 project configuration, dependencies, metadata
@@ -85,7 +85,7 @@ dotnet run -- list
 
 ## ✨ Features Implemented
 
-### Commands (8 total)
+### Commands (10 total)
 - ✅ `init` - Initialize a project
 - ✅ `start` - Start time tracking
 - ✅ `stop` - Stop time tracking
@@ -94,6 +94,8 @@ dotnet run -- list
 - ✅ `continue` - Restart last task
 - ✅ `status` - List all projects
 - ✅ `list` - View task history with filtering
+- ✅ `report` - Generate time report (grouped by project)
+- ✅ `export` - Export tasks to CSV file
 
 ### Options
 - ✅ `--project` / `-p` - Project name
@@ -129,7 +131,7 @@ dotnet run -- list
 
 | Metric | Value |
 |--------|-------|
-| Total Lines of Code | ~1,100 |
+| Total Lines of Code | ~1,300 |
 | Source Files | 6 |
 | Documentation Files | 5 |
 | Classes/Models | 6 |
@@ -143,9 +145,11 @@ Build: ✅ Success
 Warnings: ✅ Zero
 Errors: ✅ None
 Runtime: ✅ Tested
-Commands: ✅ All 8 working
+Commands: ✅ All 10 working
 Data Persistence: ✅ Verified
 Help System: ✅ Auto-generated
+Report Generation: ✅ Working
+CSV Export: ✅ Working
 ```
 
 ## 🔄 Data Compatibility
