@@ -1,0 +1,27 @@
+# Project Files
+.vs
+.vs/*
+
+# .NET compile artefacts
+bin
+bin/*
+obj
+obj/*
+
+# Test Files
+.tracker.json
+App-TimeTracker-*
+blib*
+Makefile.PL
+Makefile
+Makefile.old
+Build
+_build*
+.build*
+pm_to_blib*
+*.tar.gz
+App-TimeTracker-*
+cover_db
+MANIFEST.bak
+META.yml
+local/
