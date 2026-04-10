@@ -1,0 +1,25 @@
+{
+   "perl" : {
+      "parent" : "default"
+   },
+   "vienna.pm" : {
+      "plugins" : [
+      ],
+      "parent" : "default"
+   },
+   "default" : {
+      "plugins" : [
+         "SyncViaGit"
+      ]
+   },
+   "CPANTS" : {
+      "parent" : "vienna.pm"
+   },
+   "App-TimeTracker" : {
+      "plugins" : [
+         "Git",
+         "SyncViaGit"
+      ],
+      "parent" : "perl"
+   }
+}
