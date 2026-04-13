@@ -13,13 +13,15 @@
         
         <WixVariable Id="WixUILicenseRtf" Value="LICENSE.rtf"/>
 
-                
-        <Feature 
+	<Feature 
             Id="ProductFeature" 
             Title="TimeTracker" 
             Level="1">
             <ComponentRef Id="TimeTrackerExecutable"/>
             <ComponentRef Id="TimeTrackerDlls"/>
+		    <!--
+            <ComponentRef Id="RegistryPathEnvironmentVariable"/>
+			-->
             <ComponentRef Id="PathEnvironmentVariable"/>
             <ComponentRef Id="UninstallShortcut"/>
         </Feature>
@@ -36,23 +38,50 @@
             
             <Component 
                 Id="TimeTrackerDlls" 
-                Guid="11111111-2222-3333-4444-555555555555">
+                Guid="f12e2b73-5865-455c-8640-c1756079eab1">
                 <File Source="$(PublishDir)timetracker.dll"/>
                 <File Source="$(PublishDir)CsvHelper.dll"/>
                 <File Source="$(PublishDir)System.CommandLine.dll"/>
                 <File Source="$(PublishDir)timetracker.runtimeconfig.json"/>
             </Component>
             
+
+			<!--
             <Component 
-                Id="PathEnvironmentVariable" 
-                Guid="33333333-4444-5555-6666-777777777777">
+                Id="RegistryPathEnvironmentVariable" 
+                Guid="9630e63c-7ccd-4dba-b098-1a9a4e1819c7">
+				-->
+			  <!-- Custom action style: use formatted value to append INSTALLFOLDER to PATH -->
+			<!--
+              <RegistryValue 
+				  Root="HKLM" 
+				  Key="SYSTEM\CurrentControlSet\Control\Session Manager\Environment" 
+				  Name="PATH" 
+				  Type="expandable"
+                  Value="[INSTALLFOLDER];%PATH%"
+				  Action="write"/>
                 <RegistryValue 
                     Root="HKLM" 
                     Key="SYSTEM\CurrentControlSet\Control\Session Manager\Environment" 
                     Name="PATH" 
                     Type="multiString" 
-                    Value="[INSTALLFOLDER];[~]" 
-                    Action="append"/>
+                    Value="%PATH%;[INSTALLFOLDER];[~]" 
+                    Action="write"/>
+            </Component>
+			-->
+            <!-- Use Environment element instead of RegistryValue for PATH -->
+            <Component 
+                Id="PathEnvironmentVariable" 
+                Guid="c48bb68c-b4cf-4485-b2d7-c2435b034b70">
+                <Environment 
+                    Id="PathEnvVar" 
+                    Name="PATH" 
+                    Value="[INSTALLFOLDER]" 
+                    Action="set" 
+                    Part="last" 
+                    Separator=";" 
+                    Permanent="no" 
+                    System="yes"/>
             </Component>
         </DirectoryRef>
         
