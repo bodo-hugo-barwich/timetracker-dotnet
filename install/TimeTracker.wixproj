@@ -3,8 +3,9 @@
 	<PropertyGroup>
 		<OutputType>Msi</OutputType>
 		<Platform>x64</Platform>
+		<ProductName>TimeTracker</ProductName>
 		<ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
-		<OutputName>TimeTracker-$(ProductVersion).msi</OutputName>
+		<OutputName>$(ProductName)-$(ProductVersion).msi</OutputName>
 		<Manufacturer>TimeTracker Project</Manufacturer>
 		<Cultures>en-us</Cultures>
 		<AcceptEula>wix7</AcceptEula>
@@ -14,9 +15,11 @@
 	<!-- Pass MSBuild properties as WiX variables -->
 	<PropertyGroup Label="Globals">
 		<DefineConstants>
+			ProductName=$(ProductName);
+			ProductVersion=$(ProductVersion);
+			Manufacturer=$(Manufacturer);
 			PublishDir=$(PublishDir);
-			LauncherSourceDir=$(LauncherSourceDir);
-			ProductVersion=$(ProductVersion)
+			LauncherSourceDir=$(LauncherSourceDir)
 		</DefineConstants>
 	</PropertyGroup>
 

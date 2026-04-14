@@ -2,9 +2,9 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
     <Package 
 		Id="TimeTracker.Console"
-        Name="TimeTracker" 
+        Name="$(ProductName)" 
         Version="$(ProductVersion)" 
-        Manufacturer="TimeTracker Project">
+        Manufacturer="$(Manufacturer)">
         
         <Media Id="1" Cabinet="TimeTracker.cab" EmbedCab="yes"/>
         
@@ -19,10 +19,6 @@
             Level="1">
             <ComponentRef Id="TimeTrackerExecutable"/>
             <ComponentRef Id="TimeTrackerDlls"/>
-		    <!--
-            <ComponentRef Id="RegistryPathEnvironmentVariable"/>
-            <ComponentRef Id="PathEnvironmentVariable"/>
-			-->
 		    <ComponentRef Id="LauncherScript"/>
 		    <ComponentRef Id="UninstallShortcut"/>
         </Feature>
@@ -45,46 +41,6 @@
                 <File Source="$(PublishDir)System.CommandLine.dll"/>
                 <File Source="$(PublishDir)timetracker.runtimeconfig.json"/>
             </Component>
-
-			<!--
-            <Component 
-                Id="RegistryPathEnvironmentVariable" 
-                Guid="9630e63c-7ccd-4dba-b098-1a9a4e1819c7">
-				-->
-			  <!-- Custom action style: use formatted value to append INSTALLFOLDER to PATH -->
-			<!--
-              <RegistryValue 
-				  Root="HKLM" 
-				  Key="SYSTEM\CurrentControlSet\Control\Session Manager\Environment" 
-				  Name="PATH" 
-				  Type="expandable"
-                  Value="[INSTALLFOLDER];%PATH%"
-				  Action="write"/>
-                <RegistryValue 
-                    Root="HKLM" 
-                    Key="SYSTEM\CurrentControlSet\Control\Session Manager\Environment" 
-                    Name="PATH" 
-                    Type="multiString" 
-                    Value="%PATH%;[INSTALLFOLDER];[~]" 
-                    Action="write"/>
-            </Component>
-			-->
-            <!-- Use Environment element instead of RegistryValue for PATH -->
-			<!--
-            <Component 
-                Id="PathEnvironmentVariable" 
-                Guid="c48bb68c-b4cf-4485-b2d7-c2435b034b70">
-                <Environment 
-                    Id="PathEnvVar" 
-                    Name="PATH" 
-                    Value="[INSTALLFOLDER]" 
-                    Action="set" 
-                    Part="last" 
-                    Separator=";" 
-                    Permanent="no" 
-                    System="yes"/>
-            </Component>
-			-->
         </DirectoryRef>
 
 		<!-- Launcher Script Component -->
@@ -123,11 +79,6 @@
                 <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall"/>
             </Component>
         </DirectoryRef>
-        
-		<!--
-		<UIRef Id="WixUI_Minimal" />
-        <UIRef Id="WixUI_InstallDir"/>
-        <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER"/>
-		-->
+		
     </Package>
 </Wix>
