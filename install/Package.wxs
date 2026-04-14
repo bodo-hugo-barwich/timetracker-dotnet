@@ -3,7 +3,7 @@
     <Package 
 		Id="TimeTracker.Console"
         Name="TimeTracker" 
-        Version="1.0.0" 
+        Version="$(ProductVersion)" 
         Manufacturer="TimeTracker Project">
         
         <Media Id="1" Cabinet="TimeTracker.cab" EmbedCab="yes"/>
@@ -89,10 +89,11 @@
 
 		<!-- Launcher Script Component -->
 		<!-- Installing to System64Folder so it's in PATH automatically -->
-		<DirectoryRef Id="System64Folder">
+		<StandardDirectory Id="System64Folder">
 			<Component 
 				Id="LauncherScript" 
-				Guid="825b54de-7c30-4a7e-8ed9-3db09fd7a14f">
+				Guid="825b54de-7c30-4a7e-8ed9-3db09fd7a14f"
+				Permanent="yes">
 				<!-- 
                    Source uses the variable defined in .wixproj 
                    Name="timetracker.bat" ensures it's named correctly in System32
@@ -102,7 +103,7 @@
 					Name="timetracker.bat"
 					Source="$(LauncherSourceDir)timetracker.bat" />
 			</Component>
-		</DirectoryRef>
+		</StandardDirectory>
 
 		<DirectoryRef Id="ApplicationProgramsFolder">
             <Component 
