@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="WixToolset.Sdk/7.0.0">
 	<PropertyGroup>
-<!--
-		<OutputName>TimeTracker</OutputName>
-		<OutputType>Msi</OutputType>
-		<Cultures>en-us</Cultures>
-		<Version>1.0.0.0</Version>
-		<Manufacturer>TimeTracker Project</Manufacturer>
--->
+		<Platform>x64</Platform>
 		<AcceptEula>wix7</AcceptEula>
 	</PropertyGroup>
 
 	<!-- Pass MSBuild properties as WiX variables -->
 	<PropertyGroup Label="Globals">
-		<DefineConstants>PublishDir=$(PublishDir);</DefineConstants>
+		<DefineConstants>PublishDir=$(PublishDir);LauncherSourceDir=$(MSBuildProjectDirectory)\..\launcher\</DefineConstants>
 	</PropertyGroup>
 
 </Project>

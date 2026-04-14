@@ -21,9 +21,10 @@
             <ComponentRef Id="TimeTrackerDlls"/>
 		    <!--
             <ComponentRef Id="RegistryPathEnvironmentVariable"/>
-			-->
             <ComponentRef Id="PathEnvironmentVariable"/>
-            <ComponentRef Id="UninstallShortcut"/>
+			-->
+		    <ComponentRef Id="LauncherScript"/>
+		    <ComponentRef Id="UninstallShortcut"/>
         </Feature>
         
         <DirectoryRef Id="INSTALLFOLDER">
@@ -44,7 +45,6 @@
                 <File Source="$(PublishDir)System.CommandLine.dll"/>
                 <File Source="$(PublishDir)timetracker.runtimeconfig.json"/>
             </Component>
-            
 
 			<!--
             <Component 
@@ -70,6 +70,7 @@
             </Component>
 			-->
             <!-- Use Environment element instead of RegistryValue for PATH -->
+			<!--
             <Component 
                 Id="PathEnvironmentVariable" 
                 Guid="c48bb68c-b4cf-4485-b2d7-c2435b034b70">
@@ -83,9 +84,27 @@
                     Permanent="no" 
                     System="yes"/>
             </Component>
+			-->
         </DirectoryRef>
-        
-        <DirectoryRef Id="ApplicationProgramsFolder">
+
+		<!-- Launcher Script Component -->
+		<!-- Installing to System64Folder so it's in PATH automatically -->
+		<DirectoryRef Id="System64Folder">
+			<Component 
+				Id="LauncherScript" 
+				Guid="825b54de-7c30-4a7e-8ed9-3db09fd7a14f">
+				<!-- 
+                   Source uses the variable defined in .wixproj 
+                   Name="timetracker.bat" ensures it's named correctly in System32
+                -->
+				<File
+					Id="LauncherBat"
+					Name="timetracker.bat"
+					Source="$(LauncherSourceDir)timetracker.bat" />
+			</Component>
+		</DirectoryRef>
+
+		<DirectoryRef Id="ApplicationProgramsFolder">
             <Component 
                 Id="UninstallShortcut" 
                 Guid="44444444-5555-6666-7777-888888888888">
