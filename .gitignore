@@ -10,6 +10,7 @@ obj/*
 
 # Test Files
 .tracker.json
+*.reg
 App-TimeTracker-*
 blib*
 Makefile.PL

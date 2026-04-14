@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/install/">
+    <Project Path="install/TimeTracker.wixproj" Type="b7dd6f7e-def8-4e67-b5b7-07ef123db6f0" />
+  </Folder>
+  <Folder Name="/launcher/">
+    <Project Path="launcher/Launcher.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/TimeTracker.csproj" />
+  </Folder>
+</Solution>
