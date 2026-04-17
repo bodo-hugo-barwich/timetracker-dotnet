@@ -3,9 +3,9 @@ using TimeTracker.Services;
 using TimeTracker.Commands;
 
 // Initialize services
-var storage = new StorageService();
-var projectService = new ProjectService(storage);
-var taskService = new TaskService(storage, projectService);
+var storage = new Storage();
+var projectService = new Projects(storage);
+var taskService = new Tasks(storage, projectService);
 
 // Build and run commands
 var commandFactory = new CommandFactory(storage, projectService, taskService);

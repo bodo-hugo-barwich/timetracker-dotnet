@@ -41,10 +41,12 @@ process.Start();
 
 // Pipe output back to the current console
 // This ensures the user sees the output in their original terminal
-process.OutputDataReceived += (sender, e) => {
+process.OutputDataReceived += (sender, e) =>
+{
     if (e.Data != null) Console.WriteLine(e.Data);
 };
-process.ErrorDataReceived += (sender, e) => {
+process.ErrorDataReceived += (sender, e) =>
+{
     if (e.Data != null) Console.Error.WriteLine(e.Data);
 };
 

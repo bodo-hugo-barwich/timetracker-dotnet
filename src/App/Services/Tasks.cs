@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using TimeTracker.Models;
 
 namespace TimeTracker.Services;
 
-public class TaskService
+public class Tasks
 {
-    private readonly StorageService _storage;
-    private readonly ProjectService _projectService;
+    private readonly Storage _storage;
+    private readonly Projects _projectService;
 
-    public TaskService(StorageService storage, ProjectService projectService)
+    public Tasks(Storage storage, Projects projectService)
     {
         _storage = storage;
         _projectService = projectService;
@@ -103,6 +104,7 @@ public class TaskService
     public void ShowCurrent()
     {
         var current = _storage.LoadCurrentTask();
+
         if (current != null)
         {
             var elapsed = DateTime.Now - current.Start;
