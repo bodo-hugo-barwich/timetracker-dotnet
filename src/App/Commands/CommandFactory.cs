@@ -12,11 +12,11 @@ namespace TimeTracker.Commands;
 
 public class CommandFactory
 {
-    private readonly StorageService _storage;
-    private readonly ProjectService _projectService;
-    private readonly TaskService _taskService;
+    private readonly Storage _storage;
+    private readonly Projects _projectService;
+    private readonly Tasks _taskService;
 
-    public CommandFactory(StorageService storage, ProjectService projectService, TaskService taskService)
+    public CommandFactory(Storage storage, Projects projectService, Tasks taskService)
     {
         _storage = storage;
         _projectService = projectService;
@@ -485,8 +485,8 @@ public class CommandFactory
                         var durationStr = FormatDuration(duration);
                         var startStr = task.Start.ToString("dd.MM.yyyy HH:mm:ss");
                         var stopStr = task.Stop?.ToString("dd.MM.yyyy HH:mm:ss") ?? "";
-                        var tagsStr = task.Tags != null && task.Tags.Count > 0 
-                            ? string.Join(", ", task.Tags) 
+                        var tagsStr = task.Tags != null && task.Tags.Count > 0
+                            ? string.Join(", ", task.Tags)
                             : "";
 
                         csv.WriteField(task.Project);

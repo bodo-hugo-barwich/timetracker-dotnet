@@ -6,12 +6,12 @@ using TimeTracker.Models;
 
 namespace TimeTracker.Services;
 
-public class ProjectService
+public class Projects
 {
-    private readonly StorageService _storage;
+    private readonly Storage _storage;
     private const string PROJECT_CONFIG_FILENAME = ".tracker.json";
 
-    public ProjectService(StorageService storage)
+    public Projects(Storage storage)
     {
         _storage = storage;
     }

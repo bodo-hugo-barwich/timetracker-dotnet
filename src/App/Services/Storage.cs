@@ -8,7 +8,7 @@ using TimeTracker.Models;
 
 namespace TimeTracker.Services;
 
-public class StorageService
+public class Storage
 {
     private readonly DirectoryInfo _homeDir;
     private readonly FileInfo _globalConfigFile;
@@ -16,7 +16,7 @@ public class StorageService
     private readonly FileInfo _currentTaskFile;
     private readonly FileInfo _previousTaskFile;
 
-    public StorageService(DirectoryInfo? homeDir = null)
+    public Storage(DirectoryInfo? homeDir = null)
     {
         // Check TRACKER_HOME environment variable first (Perl version compatibility)
         var homeEnv = Environment.GetEnvironmentVariable("TRACKER_HOME");
@@ -70,8 +70,10 @@ public class StorageService
             var json = File.ReadAllText(_globalConfigFile.FullName);
             return JsonSerializer.Deserialize<TrackerConfig>(json) ?? new TrackerConfig();
         }
-        catch
+        catch (Exception ex)
         {
+            Console.Error.WriteLine($"Configuration File '{_globalConfigFile.FullName}': Read Configuration failed with Exception! Message: {ex.Message}");
+
             return new TrackerConfig();
         }
     }
@@ -124,6 +126,7 @@ public class StorageService
                 return null;
 
             var absPath = File.ReadAllText(_currentTaskFile.FullName).Trim();
+
             if (string.IsNullOrEmpty(absPath))
                 return null;
 
@@ -200,8 +203,8 @@ public class StorageService
             user = Environment.UserName
         };
 
-        var json = JsonSerializer.Serialize(perlTask, new JsonSerializerOptions 
-        { 
+        var json = JsonSerializer.Serialize(perlTask, new JsonSerializerOptions
+        {
             WriteIndented = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         });
@@ -269,8 +272,10 @@ public class StorageService
 
             return ConvertFromPerlFormat(perlTask);
         }
-        catch
+        catch (Exception ex)
         {
+            Console.Error.WriteLine($"Task File '{filePath}': Read Task failed with Exception! Message: {ex.Message}");
+
             return null;
         }
     }
@@ -334,38 +339,4 @@ public class StorageService
             Description = perlTask.description
         };
     }
-}
-
-/// <summary>
-/// Perl-compatible task format for JSON serialization
-/// Matches the format from Perl App::TimeTracker::Data::Task
-/// </summary>
-internal class PerlTaskFormat
-{
-    [JsonPropertyName("__CLASS__")]
-    public string __CLASS__ { get; set; } = "App::TimeTracker::Data::Task-3.010";
-
-    [JsonPropertyName("project")]
-    public string project { get; set; } = "";
-
-    [JsonPropertyName("start")]
-    public string start { get; set; } = "";
-
-    [JsonPropertyName("stop")]
-    public string? stop { get; set; }
-
-    [JsonPropertyName("duration")]
-    public string? duration { get; set; }
-
-    [JsonPropertyName("seconds")]
-    public int seconds { get; set; }
-
-    [JsonPropertyName("tags")]
-    public List<string>? tags { get; set; }
-
-    [JsonPropertyName("description")]
-    public string? description { get; set; }
-
-    [JsonPropertyName("user")]
-    public string? user { get; set; }
 }
