@@ -2,11 +2,13 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <RootNamespace>TimeTracker</RootNamespace>
+    <AssemblyName>timetracker</AssemblyName>
+    <Version>1.0.6</Version>
+    <Authors>bbarwich.ext@easyvista.com</Authors>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <RootNamespace>TimeTracker</RootNamespace>
-    <AssemblyName>timetracker</AssemblyName>
     <PublishAot>false</PublishAot>
 	<AcceptEula>wix7</AcceptEula>
   </PropertyGroup>
