@@ -8,4 +8,7 @@
   <Folder Name="/src/">
     <Project Path="src/TimeTracker.csproj" />
   </Folder>
+  <Folder Name="/version-tool/">
+    <Project Path="version-tool/VersionTool.csproj" />
+  </Folder>
 </Solution>
