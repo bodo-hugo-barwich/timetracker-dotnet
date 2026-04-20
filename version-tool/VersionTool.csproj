@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <RootNamespace>TimeTracker</RootNamespace>
-    <AssemblyName>timetracker</AssemblyName>
+    <RootNamespace>VersionTool</RootNamespace>
+    <AssemblyName>version-tool</AssemblyName>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

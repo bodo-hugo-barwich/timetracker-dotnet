@@ -81,27 +81,40 @@ public class Version
             foreach (var file in fileResult.Files)
             {
                 var projectName = ProjectFiles.GetProjectName(file);
-                var version = ProjectParser.ExtractVersion(file, quiet);
+                var project = ProjectParser.Parse(solutionDirectory, file, quiet);
 
                 if (debug && !quiet)
-                    Console.WriteLine($"Project '{projectName}': Version found: '{version}'");
+                    Console.WriteLine($"Project '{projectName}': Version found: '{project?.ToString() ?? "null"}'");
 
                 // If user specified projects, skip others
                 if (searches.Length > 0 && !searches.Contains(projectName))
                     continue;
 
-                if (version == "" && !quiet)
+                if (project == null)
                 {
-                    Console.Error.WriteLine($"Project File '{file}': No version found!");
+                    if (!quiet)
+                        Console.Error.WriteLine($"Project File '{file}': No version found!");
 
                     moduleRes = 1;
-                }
 
-                var commit = version != "" 
-                    ? "" // GitBlame.FindVersionCommit(repo, file, version, debug) 
+                    // Add an empty project to the results to indicate the file was processed but no version was found
+                    versionsRes[projectName] = new ProjectVersion
+                    {
+                        Name = projectName,
+                        File = file,
+                        Version = "",
+                        Commit = ""
+                    };
+
+                    // Do not add the empty project to the result
+                    continue;
+                }                
+
+                project.Commit = project != null
+                    ? GitBlame.FindVersionCommit(repo, file, project.Version, debug) 
                     : "";
 
-                versionsRes[projectName] = new ProjectVersion(file, version, commit);
+                versionsRes[projectName] = project!;
             }
 
             // --- Step 5: Print results ---
@@ -131,7 +144,7 @@ public class Version
                 foreach (var (project, v) in versionsRes)
                 {
                     if (v.Version != "")
-                        Console.WriteLine($"{project}@{v.Version}={v.File}@{v.Commit}");
+                        Console.WriteLine($"{project}@{v.File}={v.Version}@{v.Commit}");
                     else
                     {
                         Console.WriteLine($"Project File '{v.File}': No version found!");

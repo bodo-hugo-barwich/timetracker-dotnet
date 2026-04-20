@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using System.IO;
 
 using VersionTool.Models;
 
@@ -10,7 +11,7 @@ public static class ProjectParser
     /// Extracts version from .csproj/.vbproj file
     /// Looks for <Version>, <AssemblyVersion>, or <FileVersion>
     /// </summary>
-    public static string ExtractVersion(string filepath, bool quiet = false)
+    public static ProjectVersion? Parse(string solutionDirectory, string filepath, bool quiet = false)
     {
         try
         {
@@ -22,34 +23,95 @@ public static class ProjectParser
                 if (!quiet)
                     Console.Error.WriteLine($"Project File '{filepath}': No root element found!");
 
-                return "";
+                return null;
             }
+
+            var relativePath = Path.GetRelativePath(solutionDirectory, filepath);
+            var version = new ProjectVersion
+            {
+                Name = "",
+                File = relativePath,
+                Version = "", // About to be filled now
+                Commit = "" // This will be filled later in the process
+            };
 
             var ns = rootNode!.GetDefaultNamespace() ?? "";
 
+            // Get Name from <RootNamespace>
+            var nameNode = rootNode.Descendants(ns + "RootNamespace").FirstOrDefault();
+
+            if (nameNode != null)
+            {
+                version.Name = nameNode.Value;
+            }
+
+            if (string.IsNullOrEmpty(version.Name))
+            {
+                // Try <AssemblyName>
+                nameNode = rootNode.Descendants(ns + "AssemblyName").FirstOrDefault();
+
+                if (nameNode != null)
+                {
+                    version.Name = nameNode.Value;
+                }
+            }
+
+            if (string.IsNullOrEmpty(version.Name))
+            {
+                // Try <PackageId>
+                nameNode = rootNode.Descendants(ns + "PackageId").FirstOrDefault();
+
+                if (nameNode != null)
+                {
+                    version.Name = nameNode.Value;
+                }
+            }
+
+            if (string.IsNullOrEmpty(version.Name))
+            {
+                // Use filename without extension as fallback
+                version.Name = Path.GetFileNameWithoutExtension(filepath);
+            }
+
+
             // Try <Version> first
-            var version = rootNode.Descendants(ns + "Version").FirstOrDefault()?.Value;
-            if (!string.IsNullOrEmpty(version))
-                return version;
+            var versionNode = rootNode.Descendants(ns + "Version").FirstOrDefault();
 
-            // Try <AssemblyVersion>
-            version = rootNode.Descendants(ns + "AssemblyVersion").FirstOrDefault()?.Value;
-            if (!string.IsNullOrEmpty(version))
-                return version;
+            if (versionNode != null)
+            {
+                version.Version = versionNode.Value;
+            }
 
-            // Try <FileVersion>
-            version = rootNode.Descendants(ns + "FileVersion").FirstOrDefault()?.Value;
-            if (!string.IsNullOrEmpty(version))
-                return version;
+            if (string.IsNullOrEmpty(version.Version))
+            {
+                // Try <AssemblyVersion>
+                versionNode = rootNode.Descendants(ns + "AssemblyVersion").FirstOrDefault();
 
-            return "";
+                if (versionNode != null)
+                {
+                    version.Version = versionNode.Value;
+                }
+            }
+
+            if (string.IsNullOrEmpty(version.Version))
+            {
+                // Try <FileVersion>
+                versionNode = rootNode.Descendants(ns + "FileVersion").FirstOrDefault();
+
+                if (versionNode != null)
+                {
+                    version.Version = versionNode.Value;
+                }
+            }
+
+            return version;
         }
         catch (Exception ex)
         {
             if (!quiet)
                 Console.Error.WriteLine($"Project File '{filepath}': Parsing failed with Exception! Message: {ex.Message}");
 
-            return "";
+            return null;
         }
     }
 }
