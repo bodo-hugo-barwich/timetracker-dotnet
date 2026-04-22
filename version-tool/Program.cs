@@ -1,11 +1,18 @@
 ﻿using System.CommandLine;
+using System.CommandLine.Invocation;
 
 using VersionTool.Commands;
+using VersionTool.Services;
 
 namespace VersionTool;
 
 class Program
 {
+    /// <summary>
+    /// Current command context accessible to all commands
+    /// </summary>
+    public static CommandContext CurrentContext { get; private set; } = new();
+
     static public Option<bool> DebugOption = new("--debug", ["-d"])
     {
         Description = "Enable debug output",
@@ -23,9 +30,15 @@ class Program
         rootCommand.Options.Add(DebugOption);
         rootCommand.Options.Add(QuietOption);
 
+        // Create and initialize context
+        // Store context as static for access by commands
+        CurrentContext = CommandContext.Initialize();
+
         // Register subcommands
-        rootCommand.Subcommands.Add(VersionTool.Commands.Version.Create(DebugOption, QuietOption));
-        rootCommand.Subcommands.Add(VersionTool.Commands.ProjectList.Create(DebugOption, QuietOption));
+        rootCommand.Subcommands.Add(VersionTool.Commands.Version.Create());
+        rootCommand.Subcommands.Add(VersionTool.Commands.ProjectList.Create());
+        rootCommand.Subcommands.Add(VersionTool.Commands.MergeCommit.Create());
+        rootCommand.Subcommands.Add(VersionTool.Commands.History.Create());
 
         return rootCommand.Parse(args).Invoke();
     }

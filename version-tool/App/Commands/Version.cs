@@ -10,7 +10,7 @@ namespace VersionTool.Commands;
 
 public class Version
 {
-    public static Command Create(Option<bool> debugOption, Option<bool> quietOption)
+    public static Command Create()
     {
         var outputOption = new Option<string>("--output", ["-o"])
         {
@@ -32,7 +32,7 @@ public class Version
 
         cmd.SetAction(parseResult =>
         {
-            var moduleName = "version-tool";
+            var context = Program.CurrentContext;
             var moduleRes = 0;
 
             var searches = parseResult.GetValue(searchArg) ?? Array.Empty<string>();
@@ -40,37 +40,32 @@ public class Version
             bool debug = parseResult.GetValue(Program.DebugOption);
             bool quiet = parseResult.GetValue(Program.QuietOption);
 
-            // --- Step 1: Find solution root ---
-            var solutionDirectory = ProjectFiles.FindSolutionDirectory();
-
             if (debug && !quiet)
-                Console.WriteLine($"Using solution root: {solutionDirectory}");
+                Console.WriteLine($"Using solution root: {context.SolutionDirectory}");
 
             // --- Step 2: List all .csproj/.vbproj files ---
-            var fileResult = ProjectFiles.ListProjectFiles(solutionDirectory);
+            var fileResult = ProjectFiles.ListProjectFiles(context.SolutionDirectory);
 
             if (debug && !quiet)
             {
                 Console.WriteLine($"Project Files: '{fileResult.Files.Count}' Files found:\n{String.Join("\n", fileResult.Files)}");
             }
 
-            var gitDirectory = Path.Combine(solutionDirectory, ".git");
-
-            if (!Directory.Exists(gitDirectory))
+            if (!Directory.Exists(context.GitDirectory))
             {
-                if(!quiet)
-                    Console.Error.WriteLine($"Git Directory '{gitDirectory}': Directory does not exist!");
+                if (!quiet)
+                    Console.Error.WriteLine($"Git Directory '{context.GitDirectory}': Directory does not exist!");
 
                 Environment.Exit(1);
             }
 
             // --- Step 3: Open git repo ---
-            using var repo = GitBlame.OpenRepository(gitDirectory, quiet);
+            using var repo = GitHelper.OpenRepository(context.GitDirectory, quiet);
 
             if (repo == null)
             {
                 if (!quiet)
-                    Console.Error.WriteLine($"Git Repository '{gitDirectory}': Open Repository failed!");
+                    Console.Error.WriteLine($"Git Repository '{context.GitDirectory}': Open Repository failed!");
 
                 Environment.Exit(1);
             }
@@ -81,7 +76,7 @@ public class Version
             foreach (var file in fileResult.Files)
             {
                 var projectName = ProjectFiles.GetProjectName(file);
-                var project = ProjectParser.Parse(solutionDirectory, file, quiet);
+                var project = ProjectParser.Parse(context.SolutionDirectory, file, quiet);
 
                 if (debug && !quiet)
                     Console.WriteLine($"Project '{projectName}': Version found: '{project?.ToString() ?? "null"}'");
@@ -108,17 +103,17 @@ public class Version
 
                     // Do not add the empty project to the result
                     continue;
-                }                
+                }
 
                 project.Commit = project != null
-                    ? GitBlame.FindVersionCommit(repo, file, project.Version, debug) 
+                    ? GitHelper.FindVersionCommit(repo, file, project.Version, debug)
                     : "";
 
                 versionsRes[projectName] = project!;
             }
 
             // --- Step 5: Print results ---
-            PrintResults(moduleName, versionsRes, output, debug, ref moduleRes);
+            PrintResults(context.ModuleName, versionsRes, output, debug, ref moduleRes);
 
             Environment.Exit(moduleRes);
         });
@@ -139,7 +134,7 @@ public class Version
         switch (output.ToLowerInvariant())
         {
             case "plain":
-                Console.WriteLine($"script '{moduleName}' - Project Versions:");
+                Console.WriteLine($"Application '{moduleName}' - Project Versions:");
 
                 foreach (var (project, v) in versionsRes)
                 {
