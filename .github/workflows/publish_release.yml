@@ -105,7 +105,7 @@ jobs:
           if [ -d "$RUNNER_TEMP/.nuget/packages/wixtoolset.sdk/7.0.0" ]; then
             echo "WiX SDK found in runner global-packages"
           else
-            dotnet msbuild TimeTracker.wixproj -nologo -t:Restore -v:diag | Select-String -Pattern "wixtoolset.sdk" -SimpleMatch
+            dotnet msbuild TimeTracker.wixproj -nologo -t:Restore -v:diag | grep -i "wixtoolset.sdk"
           fi
 
       - name: Build MSI Installer
