@@ -97,9 +97,11 @@ jobs:
           git checkout ${{ steps.project_version.outputs.version }}
           
       - name: Restore NuGet packages
+        if: steps.git_tag.outputs.exists == 0
         run: cd install && dotnet restore --verbosity minimal
 
       - name: Verify WiX SDK restored
+        if: steps.git_tag.outputs.exists == 0
         run: |
           cd install
           if [ -d "$RUNNER_TEMP/.nuget/packages/wixtoolset.sdk/7.0.0" ]; then
