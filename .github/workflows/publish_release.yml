@@ -96,6 +96,18 @@ jobs:
           git fetch --tags
           git checkout ${{ steps.project_version.outputs.version }}
           
+      - name: Restore NuGet packages
+        run: cd install && dotnet restore --verbosity minimal
+
+      - name: Verify WiX SDK restored
+        run: |
+          cd install
+          if [ -d "$RUNNER_TEMP/.nuget/packages/wixtoolset.sdk/7.0.0" ]; then
+            echo "WiX SDK found in runner global-packages"
+          else
+            dotnet msbuild TimeTracker.wixproj -nologo -t:Restore -v:diag | Select-String -Pattern "wixtoolset.sdk" -SimpleMatch
+          fi
+
       - name: Build MSI Installer
         id: build_installer
         if: steps.git_tag.outputs.exists == 0
