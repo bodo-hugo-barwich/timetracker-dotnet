@@ -45,6 +45,9 @@ jobs:
       - name: Project Version for TimeTracker
         id: project_version
         run: |
+          echo "Git Blame - 'src/TimeTracker.csproj':"
+          git blame src/TimeTracker.csproj
+          echo "==========="
           project_version_res=`~/bin/publish/version-tool -d version TimeTracker`
           echo -e "$project_version_res"
           project_version_res=`echo "$project_version_res" | grep -i "TimeTracker"`
