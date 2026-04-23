@@ -53,9 +53,12 @@ jobs:
           version_commit=`echo "$project_version_res" | cut -d"=" -f2 | cut -d"@" -f2`
           version_tag="v$project_version"          
           version_filename=`echo "$version_tag" | tr '.' '-'`
-          echo "version=$version_tag" >> $GITHUB_OUTPUT
-          echo "version_commit=$version_commit" >> $GITHUB_OUTPUT
-          echo "version_filename=$version_filename" >> $GITHUB_OUTPUT
+          echo "version - tag: '$version_tag'"
+          echo "version - commit: '$version_commit'"
+          echo "version - file: '$version_filename'"
+          echo "version=$version_tag" >> "$GITHUB_OUTPUT"
+          echo "version_commit=$version_commit" >> "$GITHUB_OUTPUT"
+          echo "version_filename=$version_filename" >> "$GITHUB_OUTPUT"
           
       - name: Check Repository for Project Version Tag
         id: git_tag
@@ -64,8 +67,8 @@ jobs:
           tag_label=`git tag -l "${{ steps.project_version.outputs.version }}"`
           if [ -z $tag_label ]; then tag_exists=0; else tag_exists=1; fi;
           echo "git - tag: '$tag_label'; exists: '$tag_exists'"
-          echo "tag=$tag_label" >> $GITHUB_OUTPUT
-          echo "exists=$tag_exists" >> $GITHUB_OUTPUT
+          echo "tag=$tag_label" >> "$GITHUB_OUTPUT"
+          echo "exists=$tag_exists" >> "$GITHUB_OUTPUT" 
         
       - name: Tag the Repository with Project Version Tag
         id: git_tag_set
