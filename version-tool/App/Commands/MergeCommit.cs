@@ -79,8 +79,6 @@ public class MergeCommit
                 Environment.Exit(1);
             }
 
-            Console.WriteLine("GetHistory() - do ...");
-
             var history = GitHelper.GetHistory(repo, limit, debug, quiet);
 
             if (!history.Success)
@@ -112,12 +110,6 @@ public class MergeCommit
                 }
 
                 var merge = GitHelper.FindMergeCommit(history.Commits, found);
-
-                Console.WriteLine(string.Format("Merge Commit Data:"));
-
-                var opts = new JsonSerializerOptions { WriteIndented = true };
-
-                Console.WriteLine(JsonSerializer.Serialize(merge, opts));
 
                 results[search] = new { origin = found, merge };
             }
