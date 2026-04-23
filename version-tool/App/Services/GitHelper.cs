@@ -1,6 +1,7 @@
 using LibGit2Sharp;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 
 using VersionTool.Models;
 
@@ -26,43 +27,66 @@ public static class GitHelper
     /// <summary>
     /// Finds the Git commit that last modified the <Version> tag in a project file
     /// </summary>
-    public static string FindVersionCommit(Repository repo, string filepath, string version, bool quiet = false)
+    public static string FindVersionCommit(Repository repo, string filepath, string version, bool debug = false, bool quiet = false)
     {
         if (string.IsNullOrEmpty(version)) return "";
 
+        var relativePath = filepath.Replace('\\', '/');
+
         try
         {
-            var repoRoot = repo.Info.WorkingDirectory;
-            var relativePath = Path.GetRelativePath(repoRoot, filepath).Replace('\\', '/');
-
-            var blame = repo.Blame(relativePath);
-
-            var pattern = new Regex($"<Version>{Regex.Escape(version)}<\\/Version>", RegexOptions.IgnoreCase);
-
-            foreach (var hunk in blame)
+            if (Path.IsPathRooted(filepath))
             {
-                if (pattern.IsMatch(hunk.FinalCommit?.Message ?? ""))
-                    return hunk.FinalCommit?.Sha ?? "";
+                var repoRoot = repo.Info.WorkingDirectory;
+                
+                relativePath = Path.GetRelativePath(repoRoot, filepath).Replace('\\', '/');
             }
 
-            // Fallback: search in file content
+            // Read the file content to find the version line
             var content = File.ReadAllText(filepath);
+            var pattern = new Regex($"<Version>{Regex.Escape(version)}<\\/Version>", RegexOptions.IgnoreCase);
             var match = pattern.Match(content);
 
-            if (match.Success)
+            if (!match.Success)
             {
-                var line = content.Substring(0, match.Index).Count(c => c == '\n') + 1;
-                var commit = blame.FirstOrDefault(h => h.FinalCommit != null && h.FinalStartLineNumber == line)?.FinalCommit?.Sha;
-                if (!string.IsNullOrEmpty(commit))
-                    return commit;
+                if (!quiet)
+                    Console.Error.WriteLine($"Git Blame '{relativePath}': Version Tag '<Version>{version}</Version>' not found!");
+
+                return "";
             }
+
+            // Find which line contains the version tag
+            var lineNumber = content.Substring(0, match.Index).Count(c => c == '\n') + 1;
+
+            if (debug)
+            {
+                Console.WriteLine($"Git Blame '{relativePath}': Match '{match.Value}' at position {match.Index}.");
+                Console.WriteLine($"Git Blame '{relativePath}': Version tag found on line {lineNumber}.");
+            }
+
+            // Get blame info for this file
+            var blame = repo.Blame(relativePath);
+            var hunk = blame.FirstOrDefault(h =>
+                h.FinalStartLineNumber <= lineNumber &&
+                lineNumber < h.FinalStartLineNumber + h.LineCount);
+
+            if (hunk?.FinalCommit != null)
+            {
+                if (debug)
+                    Console.WriteLine($"Git Blame '{relativePath}': Commit '{version} @ {hunk.FinalCommit.Sha}': '{hunk.FinalStartLineNumber}) {hunk.FinalCommit.MessageShort}'");
+
+                return hunk.FinalCommit.Sha;
+            }
+
+            if (!quiet)
+                Console.Error.WriteLine($"Git Blame '{relativePath}': Could not determine commit for version '{version}'");
 
             return "";
         }
         catch (Exception ex)
         {
             if (!quiet)
-                Console.Error.WriteLine($"Git Blame '{filepath}': Git Blame failed with Exception! Message: {ex.Message}");
+                Console.Error.WriteLine($"Git Blame '{relativePath}': Git Blame failed with Exception! Message: {ex.Message}");
 
             return "";
         }
@@ -71,8 +95,6 @@ public static class GitHelper
     public static HistoryResult GetHistory(Repository repo, int limit = 50, bool debug = false, bool quiet = false)
     {
         var result = new HistoryResult();
-
-        Console.WriteLine("GetHistory() - prms: limit={0}, debug={1}, quiet={2} ...", limit, debug, quiet);
 
         try
         {

@@ -105,11 +105,9 @@ public class Version
                     continue;
                 }
 
-                project.Commit = project != null
-                    ? GitHelper.FindVersionCommit(repo, file, project.Version, debug)
-                    : "";
+                project.Commit = GitHelper.FindVersionCommit(repo, file, project.Version, debug);
 
-                versionsRes[projectName] = project!;
+                versionsRes[projectName] = project;
             }
 
             // --- Step 5: Print results ---
