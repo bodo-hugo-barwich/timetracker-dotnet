@@ -71,7 +71,7 @@ jobs:
         run: |
           echo "git - tag: '${{ steps.git_tag.outputs.tag }}'; exists: '${{ steps.git_tag.outputs.exists }}'"
           echo "git - commit: '${{ steps.project_version.outputs.version_commit }}'"
-          find_commit_res=`scripts/find_version_commit.py "${{ steps.project_version.outputs.version_commit }}"`
+          find_commit_res=`~/bin/publish/version-tool merge-commit "${{ steps.project_version.outputs.version_commit }}"`
           echo -e "$find_commit_res"
           find_commit_res=`echo "$find_commit_res" | grep -i " by "`
           if [ -z "$find_commit_res" ]; then echo "could not find GIT VERSION COMMIT"; exit 1; fi;
