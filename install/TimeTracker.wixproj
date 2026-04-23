@@ -4,7 +4,7 @@
 		<OutputType>Msi</OutputType>
 		<Platform>x64</Platform>
 		<ProductName>TimeTracker</ProductName>
-		<ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+		<ProductVersion Condition="'$(ProductVersion)' == ''">1.1.0</ProductVersion>
 		<OutputName>$(ProductName)-$(ProductVersion).msi</OutputName>
 		<Manufacturer>TimeTracker Project</Manufacturer>
 		<Cultures>en-us</Cultures>

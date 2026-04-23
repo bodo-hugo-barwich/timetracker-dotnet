@@ -1,0 +1,109 @@
+name: Publish new Release
+
+# only trigger on pull request closed events
+on:
+  pull_request:
+    types: 
+      - closed
+  workflow_dispatch:
+
+jobs:
+  publish_release:
+    # this job will only run if the PR has been merged
+    if: (github.event.pull_request.merged == true) || (github.event_name == 'workflow_dispatch') 
+    runs-on: ubuntu-24.04
+    # Docker Hub image that `publish_release` executes in
+    # This will compile the release binary for Ubuntu Xenial
+    # container: ubuntu:xenial
+    
+    steps:
+      - name: Check the Pull Request 
+        if: github.event.pull_request != null 
+        run: echo "Event '${{ github.event_name }}' - PR ${{ github.event.pull_request.number }} has been merged"
+      
+      - name: Check for Manual Launch 
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "Event '${{ github.event_name }}' - Manual Release Build" 
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x        
+      
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.RELEASE_PUBLISH_TOKEN }}
+
+      - name: Restore Dependencies
+        run: dotnet restore
+      - name: Build
+        run: dotnet publish -c Release --no-restore -o ~/bin/publish
+          
+      - name: Project Version for TimeTracker
+        id: project_version
+        run: |
+          project_version_res=`~/bin/publish/version-tool version TimeTracker`
+          echo -e "$project_version_res"
+          project_version_res=`echo "$project_version_res" | grep -i "TimeTracker"`
+          if [ -z "$project_version_res" ]; then echo "could not find PROJECT VERSION"; exit 1; fi;
+          project_version=`echo "$project_version_res" | cut -d"=" -f2 | cut -d"@" -f1`
+          version_commit=`echo "$project_version_res" | cut -d"=" -f2 | cut -d"@" -f2`
+          version_tag="v$project_version"          
+          version_filename=`echo "$version_tag" | tr '.' '-'`
+          echo "version=$version_tag" >> $GITHUB_OUTPUT
+          echo "version_commit=$version_commit" >> $GITHUB_OUTPUT
+          echo "version_filename=$version_filename" >> $GITHUB_OUTPUT
+          
+      - name: Check Repository for Project Version Tag
+        id: git_tag
+        run: |
+          git fetch --tags
+          tag_label=`git tag -l "${{ steps.project_version.outputs.version }}"`
+          if [ -z $tag_label ]; then tag_exists=0; else tag_exists=1; fi;
+          echo "git - tag: '$tag_label'; exists: '$tag_exists'"
+          echo "tag=$tag_label" >> $GITHUB_OUTPUT
+          echo "exists=$tag_exists" >> $GITHUB_OUTPUT
+        
+      - name: Tag the Repository with Project Version Tag
+        id: git_tag_set
+        if: steps.git_tag.outputs.exists == 0
+        run: |
+          echo "git - tag: '${{ steps.git_tag.outputs.tag }}'; exists: '${{ steps.git_tag.outputs.exists }}'"
+          echo "git - commit: '${{ steps.project_version.outputs.version_commit }}'"
+          find_commit_res=`~/bin/publish/version-tool merge-commit "${{ steps.project_version.outputs.version_commit }}"`
+          echo -e "$find_commit_res"
+          find_commit_res=`echo "$find_commit_res" | grep -i " by "`
+          if [ -z "$find_commit_res" ]; then echo "could not find GIT VERSION COMMIT"; exit 1; fi;
+          merge_commit=`echo "$find_commit_res" | cut -d' ' -f1 | cut -d'/' -f2`
+          merge_user=`echo "$find_commit_res" | cut -d"'" -f2 | cut -d'/' -f1`
+          merge_email=`echo "$find_commit_res" | cut -d"'" -f2 | cut -d'/' -f2`
+          git config user.name "$merge_user"
+          git config user.email "$merge_email"
+          git tag -a "${{ steps.project_version.outputs.version }}" $merge_commit -m "TimeTracker ${{ steps.project_version.outputs.version }} released"
+          git push origin ${{ steps.project_version.outputs.version }}
+          git fetch --tags
+          git checkout ${{ steps.project_version.outputs.version }}
+          
+      - name: Build MSI Installer
+        id: build_installer
+        if: steps.git_tag.outputs.exists == 0
+        run: | 
+          cd install
+          dotnet build -c Release -p:PublishDir=~/bin/publish/ -p:ProductVersion=${{ steps.project_version.outputs.version }} -o ~/bin/publish/
+          tar -C ~/bin/publish/ -czf TimeTracker_${{ steps.project_version.outputs.version_filename }}.tar.gz *
+          
+      - name: Create Release
+        id: release
+        if: steps.git_tag.outputs.exists == 0
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.project_version.outputs.version }}
+          token: ${{ secrets.PROJECT_RELEASE_TOKEN }}
+          files: 
+            - TimeTracker_${{ steps.project_version.outputs.version_filename }}.tar.gz
+            - ~/bin/publish/TimeTracker-${{ steps.project_version.outputs.version }}.msi
+        env:
+          GITHUB_TOKEN: ${{ secrets.PROJECT_RELEASE_TOKEN }}       
+          
+        
