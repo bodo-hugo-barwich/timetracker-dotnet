@@ -96,13 +96,13 @@ jobs:
       - name: Create Release
         id: release
         if: steps.git_tag.outputs.exists == 0
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v4
         with:
           tag_name: ${{ steps.project_version.outputs.version }}
           token: ${{ secrets.PROJECT_RELEASE_TOKEN }}
-          files: 
-            - TimeTracker_${{ steps.project_version.outputs.version_filename }}.tar.gz
-            - ~/bin/publish/TimeTracker-${{ steps.project_version.outputs.version }}.msi
+          files: |
+            TimeTracker_${{ steps.project_version.outputs.version_filename }}.tar.gz
+            ~/bin/publish/TimeTracker-${{ steps.project_version.outputs.version }}.msi
         env:
           GITHUB_TOKEN: ${{ secrets.PROJECT_RELEASE_TOKEN }}       
           
