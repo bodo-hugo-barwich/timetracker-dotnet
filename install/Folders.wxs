@@ -2,10 +2,10 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
 	<Fragment>
         <StandardDirectory Id="ProgramFiles6432Folder">
-            <Directory Id="INSTALLFOLDER" Name="TimeTracker"/>
+            <Directory Id="INSTALLFOLDER" Name="TimeTracker" />
         </StandardDirectory>
         <StandardDirectory Id="ProgramMenuFolder">
-            <Directory Id="ApplicationProgramsFolder" Name="TimeTracker"/>
+            <Directory Id="ApplicationProgramsFolder" Name="TimeTracker" />
         </StandardDirectory>
 	</Fragment>
 </Wix>
