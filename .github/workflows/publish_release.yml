@@ -50,7 +50,7 @@ jobs:
           echo "==========="
           project_version_res=`~/bin/publish/version-tool -d version TimeTracker`
           echo -e "$project_version_res"
-          project_version_res=`echo "$project_version_res" | grep -iE "TimeTrackerr@[^=]*=[0-9\.]*@"`
+          project_version_res=`echo "$project_version_res" | grep -iE "TimeTracker@[^=]*=[0-9\.]*@"`
           if [ -z "$project_version_res" ]; then echo "could not find PROJECT VERSION"; exit 1; fi;
           project_version=`echo "$project_version_res" | cut -d"=" -f2 | cut -d"@" -f1`
           version_commit=`echo "$project_version_res" | cut -d"=" -f2 | cut -d"@" -f2`
