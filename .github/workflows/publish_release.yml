@@ -96,7 +96,7 @@ jobs:
       - name: Create Release
         id: release
         if: steps.git_tag.outputs.exists == 0
-        uses: softprops/action-gh-release@v4
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.project_version.outputs.version }}
           token: ${{ secrets.PROJECT_RELEASE_TOKEN }}
