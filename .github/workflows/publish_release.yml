@@ -38,12 +38,14 @@ jobs:
       - name: Restore Dependencies
         run: dotnet restore
       - name: Build
-        run: dotnet publish -c Release --no-restore -o ~/bin/publish
+        run: |
+          dotnet publish -c Release --no-restore -o ~/bin/publish
+          ls -lah ~/bin/publish
           
       - name: Project Version for TimeTracker
         id: project_version
         run: |
-          project_version_res=`~/bin/publish/version-tool version TimeTracker`
+          project_version_res=`~/bin/publish/version-tool -d version TimeTracker`
           echo -e "$project_version_res"
           project_version_res=`echo "$project_version_res" | grep -i "TimeTracker"`
           if [ -z "$project_version_res" ]; then echo "could not find PROJECT VERSION"; exit 1; fi;
