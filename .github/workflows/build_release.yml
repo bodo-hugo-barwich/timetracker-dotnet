@@ -125,3 +125,5 @@ jobs:
           install/bin/publish/TimeTracker-${{ steps.version.outputs.version }}.msi
           install/bin/publish/*.exe
           install/bin/publish/*.dll
+      env:
+        GITHUB_TOKEN: "${{ secrets.PROJECT_RELEASE_TOKEN }}"
