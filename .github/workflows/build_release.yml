@@ -5,7 +5,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
-
+      inputs:
+        version:
+          description: 'Version to build (e.g., 1.0.1)'
+          required: false
+          default: ''
 jobs:
   build-msi:
     runs-on: windows-latest
