@@ -51,9 +51,9 @@ jobs:
             # Fetch all tags to ensure we have the latest
             git fetch --tags
 
-            $latestTag = git describe --tags --abbrev=0 2>$null
+            $latestTag = git tag -l --sort=-taggerdate --sort=-creatordate | Select-Object -First 1
             
-            Write-Host "Latest tag: '$latestTag'"
+            Write-Host "Latest Git Tag: '$latestTag'"
 
             if ($latestTag) {
               $version = $latestTag -replace '^v', ''
