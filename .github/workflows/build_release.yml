@@ -43,15 +43,15 @@ jobs:
       id: version
       run: |
         # If triggered manually with version input
-        if ('${{ inputs.version }}' -ne '') {
-          $version = '${{ inputs.version }}'
+        if ("${{ inputs.version }}" -ne "") {
+          $version = "${{ inputs.version }}"
           Write-Host "✓ Version from input: $version" -ForegroundColor Green
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "is_release=false" >> "$GITHUB_OUTPUT"
         }
         # If triggered by tag push
-        elseif ('${{ github.ref }}' -like 'refs/tags/v*') {
-          $tag = '${{ github.ref }}' -replace 'refs/tags/v', ''
+        elseif ("${{ github.ref }}" -like "refs/tags/v*") {
+          $tag = "${{ github.ref }}" -replace "refs/tags/v", ""
           Write-Host "✓ Version from tag: $tag" -ForegroundColor Green
           echo "version=$tag" >> "$GITHUB_OUTPUT"
           echo "is_release=true" >> "$GITHUB_OUTPUT"
@@ -90,7 +90,10 @@ jobs:
 
     - name: Build MSI
       run: |
-        $version = '${{ steps.version.outputs.version }}'
+        $version = "${{ steps.version.outputs.version }}"
+        if ("$version" -eq "") {
+          $version = "v1.1.0"
+        }
         Write-Host "Building MSI - Version: '$version'" -ForegroundColor Green
         cd install
         dotnet build -c Release -p:PublishDir=bin/publish/ -p:ProductVersion=$version -o bin/publish
