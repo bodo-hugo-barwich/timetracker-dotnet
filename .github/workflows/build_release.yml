@@ -41,6 +41,9 @@ jobs:
       run: |
         cd src
         dotnet publish -c Release -o ../install/bin/publish
+        # Create ZIP of published files
+        cd ../install/bin/publish
+        Compress-Archive -Path * -DestinationPath TimeTracker-$version.zip
       shell: pwsh
     
     - name: Get Version
@@ -66,8 +69,8 @@ jobs:
             $latestTag = git describe --tags --abbrev=0 2>$null
             if ($latestTag) {
               $version = $latestTag -replace '^v', ''
-              echo "version=$version" >> "$GITHUB_OUTPUT"
-              echo "is_release=false" >> "$GITHUB_OUTPUT"
+              echo "version=$version" >> $env:GITHUB_OUTPUT
+              echo "is_release=false" >> $env:GITHUB_OUTPUT
               Write-Host "✓ Version from latest tag: $version" -ForegroundColor Green
             }
             else {
@@ -77,8 +80,8 @@ jobs:
           catch {
             # Fallback to default from wixproj if no tags exist
             $version = '1.1.0'
-            echo "version=$version" >> "$GITHUB_OUTPUT"
-            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> $env:GITHUB_OUTPUT
+            echo "is_release=false" >> $env:GITHUB_OUTPUT
             Write-Host "⚠ Using default version: $version" -ForegroundColor Yellow
           }
         }
@@ -95,6 +98,7 @@ jobs:
     - name: Build MSI
       run: |
         $version = "${{ steps.version.outputs.version }}"
+        Write-Host "Input - Version: '$version'"
         if ("$version" -eq "") {
           $version = "v1.1.0"
         }
@@ -105,7 +109,7 @@ jobs:
     - name: Create Release
       uses: ncipollo/release-action@v1
       with:
-        tag: 'v1.1.0'
+        tag: '${{ steps.version.outputs.version }}'
         name: "TimeTracker ${{ steps.version.outputs.version }}"
         body: |
           ## Installation
@@ -127,7 +131,6 @@ jobs:
           - ✅ 100% Perl compatible
         artifacts: |
           install/bin/publish/TimeTracker-${{ steps.version.outputs.version }}.msi
-          install/bin/publish/*.exe
-          install/bin/publish/*.dll
+          install/bin/publish/TimeTracker-${{ steps.version.outputs.version }}.zip
       env:
         GITHUB_TOKEN: "${{ secrets.RELEASE_PUBLISH_TOKEN }}"
