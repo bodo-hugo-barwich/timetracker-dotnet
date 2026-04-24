@@ -30,7 +30,7 @@
                 <File 
                     Id="TimeTrackerExe" 
                     Source="$(PublishDir)timetracker.exe" 
-                    KeyPath="yes"/>
+                    KeyPath="yes" />
             </Component>
             
             <Component 
@@ -57,7 +57,8 @@
 				<File
 					Id="LauncherBat"
 					Name="timetracker.bat"
-					Source="$(LauncherSourceDir)timetracker.bat" />
+					Source="$(LauncherSourceDir)timetracker.bat"
+			        KeyPath="yes" />
 			</Component>
 		</StandardDirectory>
 
