@@ -12,10 +12,10 @@ jobs:
     
     steps:
     - name: Checkout
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
     
     - name: Setup .NET
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '10.0.x'
     
@@ -38,11 +38,21 @@ jobs:
       id: version
       run: |
         $tag = "${{ github.ref }}" -replace 'refs/tags/v', ''
+        echo "Version Tag: '$tag'"
         echo "version=$tag" >> "$GITHUB_OUTPUT"
       shell: pwsh
     
+    - name: Check WiX Version
+      run: | 
+        # Check if using SDK (modern)
+        Get-ChildItem "$env:USERPROFILE\.nuget\packages\wixtoolset.sdk" -Directory
+        # Shows all WiX SDK versions installed
+        Get-ChildItem "$env:USERPROFILE\.nuget\packages\wixtoolset.sdk" | Select-Object Name -ExpandProperty Name
+      shell: pwsh
+
     - name: Build MSI
       run: |
+        echo "MSI - Version: '${{ steps.version.outputs.version }}'"
         cd install
         dotnet build -c Release -p:PublishDir=bin/publish/ -p:ProductVersion=${{ steps.version.outputs.version }} -o bin/publish
     
