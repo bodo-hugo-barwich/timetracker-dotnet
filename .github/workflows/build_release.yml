@@ -9,7 +9,7 @@ on:
         version:
           type: string
           default: ''
-          description: 'Version to build (e.g., 1.0.1)'          
+          description: 'Version to build (e.g., v1.0.1)'          
           required: false
 jobs:
   build-msi:
@@ -41,7 +41,7 @@ jobs:
           echo "is_release=false" >> $env:GITHUB_OUTPUT
         }
         # If triggered by tag push
-        elseif ("${{ github.ref }}" -like "refs/tags/v*") {
+        elseif ("${{ github.ref }}" -like "refs/tags/*") {
           $tag = "${{ github.ref }}" -replace "refs/tags/", ""
 
           Write-Host "✓ Version from tag: $tag" -ForegroundColor Green
@@ -60,11 +60,9 @@ jobs:
             Write-Host "Latest Git Tag: '$latestTag'"
 
             if ($latestTag) {
-              $version = $latestTag -replace '^v', ''
+              Write-Host "✓ Version from latest tag: $latestTag" -ForegroundColor Green
 
-              Write-Host "✓ Version from latest tag: $version" -ForegroundColor Green
-
-              echo "version=$version" >> $env:GITHUB_OUTPUT
+              echo "version=$latestTag" >> $env:GITHUB_OUTPUT
               echo "is_release=false" >> $env:GITHUB_OUTPUT
             }
             else {
