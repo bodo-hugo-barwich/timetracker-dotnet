@@ -126,4 +126,4 @@ jobs:
           install/bin/publish/*.exe
           install/bin/publish/*.dll
       env:
-        GITHUB_TOKEN: "${{ secrets.PROJECT_RELEASE_TOKEN }}"
+        GITHUB_TOKEN: "${{ secrets.RELEASE_PUBLISH_TOKEN }}"
