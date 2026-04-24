@@ -48,7 +48,13 @@ jobs:
         # Fallback: get latest tag from repository
         else {
           try {
+            # Fetch all tags to ensure we have the latest
+            git fetch --tags
+
             $latestTag = git describe --tags --abbrev=0 2>$null
+            
+            Write-Host "Latest tag: '$latestTag'"
+
             if ($latestTag) {
               $version = $latestTag -replace '^v', ''
               echo "version=$version" >> $env:GITHUB_OUTPUT
