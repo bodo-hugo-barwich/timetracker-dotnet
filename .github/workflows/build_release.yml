@@ -28,24 +28,6 @@ jobs:
       with:
         dotnet-version: '10.0.x'
     
-    - name: Install WiX
-      run: |
-        choco install wixtoolset -y
-        echo "C:\Program Files (x86)\WiX Toolset v3.11\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      shell: pwsh
-
-    - name: Restore Dependencies
-      run: dotnet restore
-    
-    - name: Publish
-      run: |
-        cd src
-        dotnet publish -c Release -o ../install/bin/publish
-        # Create ZIP of published files
-        cd ../install/bin/publish
-        Compress-Archive -Path * -DestinationPath TimeTracker-$version.zip
-      shell: pwsh
-    
     - name: Get Version
       id: version
       run: |
@@ -87,6 +69,26 @@ jobs:
         }
       shell: pwsh
     
+    - name: Install WiX
+      run: |
+        choco install wixtoolset -y
+        echo "C:\Program Files (x86)\WiX Toolset v3.11\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      shell: pwsh
+    
+    - name: Restore Dependencies
+      run: dotnet restore
+    
+    - name: Publish
+      run: |
+        $version = "${{ steps.version.outputs.version }}"
+        Write-Host "Input - Version: '$version'"
+        cd src
+        dotnet publish -c Release -o ../install/bin/publish
+        # Create ZIP of published files
+        cd ../install/bin/publish
+        Compress-Archive -Path ../launcher/timetracker.bat,* -DestinationPath TimeTracker-$version.zip
+      shell: pwsh
+
     - name: Check WiX Version
       run: | 
         # Check if using SDK (modern)
