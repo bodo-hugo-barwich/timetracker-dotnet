@@ -46,15 +46,15 @@ jobs:
         if ("${{ inputs.version }}" -ne "") {
           $version = "${{ inputs.version }}"
           Write-Host "✓ Version from input: $version" -ForegroundColor Green
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "is_release=false" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> $env:GITHUB_OUTPUT
+          echo "is_release=false" >> $env:GITHUB_OUTPUT
         }
         # If triggered by tag push
         elseif ("${{ github.ref }}" -like "refs/tags/v*") {
           $tag = "${{ github.ref }}" -replace "refs/tags/v", ""
           Write-Host "✓ Version from tag: $tag" -ForegroundColor Green
-          echo "version=$tag" >> "$GITHUB_OUTPUT"
-          echo "is_release=true" >> "$GITHUB_OUTPUT"
+          echo "version=$tag" >> $env:GITHUB_OUTPUT
+          echo "is_release=true" >> $env:GITHUB_OUTPUT
         }
         # Fallback: get latest tag from repository
         else {
@@ -101,8 +101,8 @@ jobs:
     - name: Create Release
       uses: ncipollo/release-action@v1
       with:
-        tag: ${{ github.ref_name }}
-        name: TimeTracker ${{ steps.version.outputs.version }}
+        tag: 'v1.1.0'
+        name: "TimeTracker ${{ steps.version.outputs.version }}"
         body: |
           ## Installation
           
