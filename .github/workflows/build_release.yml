@@ -34,14 +34,18 @@ jobs:
         # If triggered manually with version input
         if ("${{ inputs.version }}" -ne "") {
           $version = "${{ inputs.version }}"
+
           Write-Host "✓ Version from input: $version" -ForegroundColor Green
+
           echo "version=$version" >> $env:GITHUB_OUTPUT
           echo "is_release=false" >> $env:GITHUB_OUTPUT
         }
         # If triggered by tag push
         elseif ("${{ github.ref }}" -like "refs/tags/v*") {
-          $tag = "${{ github.ref }}" -replace "refs/tags/v", ""
+          $tag = "${{ github.ref }}" -replace "refs/tags/", ""
+
           Write-Host "✓ Version from tag: $tag" -ForegroundColor Green
+
           echo "version=$tag" >> $env:GITHUB_OUTPUT
           echo "is_release=true" >> $env:GITHUB_OUTPUT
         }
@@ -57,9 +61,11 @@ jobs:
 
             if ($latestTag) {
               $version = $latestTag -replace '^v', ''
+
+              Write-Host "✓ Version from latest tag: $version" -ForegroundColor Green
+
               echo "version=$version" >> $env:GITHUB_OUTPUT
               echo "is_release=false" >> $env:GITHUB_OUTPUT
-              Write-Host "✓ Version from latest tag: $version" -ForegroundColor Green
             }
             else {
               throw "No tags found"
@@ -67,10 +73,14 @@ jobs:
           }
           catch {
             # Fallback to default from wixproj if no tags exist
-            $version = '1.1.0'
+            $version = 'v1.1.0'
+
+            Write-Host "⚠ Using default version: $version" -ForegroundColor Yellow
+
             echo "version=$version" >> $env:GITHUB_OUTPUT
             echo "is_release=false" >> $env:GITHUB_OUTPUT
-            Write-Host "⚠ Using default version: $version" -ForegroundColor Yellow
+
+            true # Continue even if no tags found
           }
         }
       shell: pwsh
@@ -92,7 +102,7 @@ jobs:
         dotnet publish -c Release -o ../install/bin/publish
         # Create ZIP of published files
         cd ../install/bin/publish
-        Compress-Archive -Path ../launcher/timetracker.bat,* -DestinationPath TimeTracker-$version.zip
+        Compress-Archive -Path ../../../launcher/timetracker.bat,* -DestinationPath TimeTracker-$version.zip
       shell: pwsh
 
     - name: Check WiX Version
