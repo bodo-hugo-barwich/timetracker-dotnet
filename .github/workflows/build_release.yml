@@ -90,8 +90,8 @@ jobs:
 
     - name: Build MSI
       run: |
-        version="${{ steps.version.outputs.version }}"
-        echo "MSI - Version: '$version'"
+        $version = '${{ steps.version.outputs.version }}'
+        Write-Host "Building MSI - Version: '$version'" -ForegroundColor Green
         cd install
         dotnet build -c Release -p:PublishDir=bin/publish/ -p:ProductVersion=$version -o bin/publish
     
