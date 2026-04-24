@@ -7,9 +7,10 @@ on:
   workflow_dispatch:
       inputs:
         version:
-          description: 'Version to build (e.g., 1.0.1)'
-          required: false
+          type: string
           default: ''
+          description: 'Version to build (e.g., 1.0.1)'          
+          required: false
 jobs:
   build-msi:
     runs-on: windows-latest
@@ -41,9 +42,42 @@ jobs:
     - name: Get Version
       id: version
       run: |
-        $tag = "${{ github.ref }}" -replace 'refs/tags/v', ''
-        echo "Version Tag: '$tag'"
-        echo "version=$tag" >> "$GITHUB_OUTPUT"
+        # If triggered manually with version input
+        if ('${{ inputs.version }}' -ne '') {
+          $version = '${{ inputs.version }}'
+          Write-Host "✓ Version from input: $version" -ForegroundColor Green
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "is_release=false" >> "$GITHUB_OUTPUT"
+        }
+        # If triggered by tag push
+        elseif ('${{ github.ref }}' -like 'refs/tags/v*') {
+          $tag = '${{ github.ref }}' -replace 'refs/tags/v', ''
+          Write-Host "✓ Version from tag: $tag" -ForegroundColor Green
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+          echo "is_release=true" >> "$GITHUB_OUTPUT"
+        }
+        # Fallback: get latest tag from repository
+        else {
+          try {
+            $latestTag = git describe --tags --abbrev=0 2>$null
+            if ($latestTag) {
+              $version = $latestTag -replace '^v', ''
+              echo "version=$version" >> "$GITHUB_OUTPUT"
+              echo "is_release=false" >> "$GITHUB_OUTPUT"
+              Write-Host "✓ Version from latest tag: $version" -ForegroundColor Green
+            }
+            else {
+              throw "No tags found"
+            }
+          }
+          catch {
+            # Fallback to default from wixproj if no tags exist
+            $version = '1.1.0'
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            Write-Host "⚠ Using default version: $version" -ForegroundColor Yellow
+          }
+        }
       shell: pwsh
     
     - name: Check WiX Version
@@ -56,9 +90,10 @@ jobs:
 
     - name: Build MSI
       run: |
-        echo "MSI - Version: '${{ steps.version.outputs.version }}'"
+        version="${{ steps.version.outputs.version }}"
+        echo "MSI - Version: '$version'"
         cd install
-        dotnet build -c Release -p:PublishDir=bin/publish/ -p:ProductVersion=${{ steps.version.outputs.version }} -o bin/publish
+        dotnet build -c Release -p:PublishDir=bin/publish/ -p:ProductVersion=$version -o bin/publish
     
     - name: Create Release
       uses: ncipollo/release-action@v1
