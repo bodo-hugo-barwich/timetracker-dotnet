@@ -172,9 +172,12 @@ public class Tasks
         {
             Project = previous.Project,
             Start = startTime,
-            Tags = tags ?? previous.Tags ?? new List<string>(),
+            Tags = previous.Tags ?? new List<string>(),
             Description = description ?? previous.Description
         };
+
+        // On continue, we want to keep the old tags and add new ones, instead of replacing them
+        task.Tags.AddRange(tags ?? new List<string>());
 
         _storage.SaveTaskHistory(task);
         _storage.SaveCurrentTask(task);

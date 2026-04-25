@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>TimeTracker</RootNamespace>
     <AssemblyName>timetracker</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>bbarwich.ext@easyvista.com</Authors>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
