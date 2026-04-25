@@ -207,7 +207,14 @@ public class CommandFactory
                     startTime = dt;
                 }
 
-                _taskService.ContinueLastTask(tags.ToList(), description, startTime);
+                if (String.IsNullOrEmpty(description))
+                {
+                    _taskService.ContinueLastTask([.. tags], null, startTime);
+                }
+                else
+                {
+                    _taskService.ContinueLastTask([.. tags], description, startTime);
+                }
             }
             catch (InvalidOperationException ex)
             {
