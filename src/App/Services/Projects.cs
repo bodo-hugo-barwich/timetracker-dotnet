@@ -21,41 +21,48 @@ public class Projects
     /// - Creates .tracker.json with project details
     /// - Registers project in global projects.json with full path to .tracker.json
     /// </summary>
-    public void InitializeProject(string? parentProject = null)
+    public void InitializeProject(string? parentProject = null, string? projectName = null)
     {
         var cwd = Directory.GetCurrentDirectory();
-        var projectName = new DirectoryInfo(cwd).Name;
+
+        projectName ??= new DirectoryInfo(cwd).Name;
 
         // Create .tracker.json in current directory
         var projectConfigPath = Path.Combine(cwd, PROJECT_CONFIG_FILENAME);
 
         // Create project config object
         var projectConfig = new Dictionary<string, string> { { "project", projectName } };
+
         if (!string.IsNullOrEmpty(parentProject))
         {
             projectConfig["parent"] = parentProject;
         }
 
         var json = JsonSerializer.Serialize(projectConfig, new JsonSerializerOptions { WriteIndented = true });
+
         File.WriteAllText(projectConfigPath, json);
 
         // Register in global projects.json with FULL PATH to .tracker.json
         var projects = _storage.LoadProjectsConfig();
+
         projects[projectName] = projectConfigPath;  // Store full path to .tracker.json
+
         _storage.SaveProjectsConfig(projects);
 
         Console.WriteLine($"Initialized project '{projectName}' in {cwd}");
+
         if (!string.IsNullOrEmpty(parentProject))
         {
             Console.WriteLine($"Parent project: {parentProject}");
         }
+
         Console.WriteLine($"Created: {projectConfigPath}");
     }
 
     /// <summary>
     /// Find the current project by looking for .tracker.json in current or parent directories
     /// </summary>
-    public (string ProjectName, string ProjectPath, string? ParentProject)? FindCurrentProject()
+    public static (string ProjectName, string ProjectPath, string? ParentProject)? FindCurrentProject()
     {
         var cwd = Directory.GetCurrentDirectory();
         var currentDir = new DirectoryInfo(cwd);
@@ -103,16 +110,17 @@ public class Projects
     /// <summary>
     /// Get the project name from the current directory or parent directories
     /// </summary>
-    public string? GetProjectName()
+    public static string? GetProjectName()
     {
         var projectInfo = FindCurrentProject();
+
         return projectInfo?.ProjectName;
     }
 
     /// <summary>
     /// Get the project directory path
     /// </summary>
-    public string? GetProjectPath()
+    public static string? GetProjectPath()
     {
         var projectInfo = FindCurrentProject();
         return projectInfo?.ProjectPath;
@@ -121,9 +129,10 @@ public class Projects
     /// <summary>
     /// Get the parent project name if explicitly defined
     /// </summary>
-    public string? GetParentProject()
+    public static string? GetParentProject()
     {
         var projectInfo = FindCurrentProject();
+
         return projectInfo?.ParentProject;
     }
 
@@ -141,7 +150,9 @@ public class Projects
     public void RemoveProject(string projectName)
     {
         var projects = _storage.LoadProjectsConfig();
+
         projects.Remove(projectName);
+
         _storage.SaveProjectsConfig(projects);
     }
 

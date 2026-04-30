@@ -5,6 +5,9 @@
   <Folder Name="/src/">
     <Project Path="src/TimeTracker.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TimeTracker.Tests.csproj" />
+  </Folder>
   <Folder Name="/version-tool/">
     <Project Path="version-tool/VersionTool.csproj" />
   </Folder>

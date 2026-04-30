@@ -21,10 +21,22 @@ public class Tasks
         // Stop any running task first
         StopCurrentTask(at ?? DateTime.Now);
 
+        // Check given project for validity
+        if (!string.IsNullOrEmpty(project))
+        {
+            var projects = _storage.LoadProjectsConfig();
+
+            if (projects == null || !projects.ContainsKey(project))
+            {
+                throw new InvalidOperationException($"Project '{project}': Project does not exist!\n" +
+                    $"Run 'tracker init' in your project directory first.");
+            }
+        }
+
         // Auto-detect project from current directory
         if (string.IsNullOrEmpty(project))
         {
-            project = _projectService.GetProjectName();
+            project = Projects.GetProjectName();
         }
 
         if (string.IsNullOrEmpty(project))

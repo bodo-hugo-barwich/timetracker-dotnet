@@ -12,4 +12,3 @@ var commandFactory = new CommandFactory(storage, projectService, taskService);
 var rootCommand = commandFactory.BuildRootCommand();
 
 return rootCommand.InvokeAsync(args).Result;
-
