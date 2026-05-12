@@ -22,7 +22,9 @@ jobs:
         dotnet-version: 10.0.x
 
     - name: Restore dependencies
-      run: cd src && dotnet restore
+      run: |
+          cd src && dotnet restore
+          cd tests && dotnet restore
     - name: Build
       run: cd tests && dotnet build --no-restore
     - name: Test
