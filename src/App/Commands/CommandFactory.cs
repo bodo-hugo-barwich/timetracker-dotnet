@@ -266,7 +266,7 @@ public class CommandFactory
                 Console.WriteLine($"Error: {ex.Message}");
                 Environment.Exit(1);
             }
-        }, tagsOption, descriptionOption, atOption);
+        });
 
         return command;
     }
