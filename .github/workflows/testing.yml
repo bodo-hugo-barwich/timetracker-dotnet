@@ -26,4 +26,4 @@ jobs:
     - name: Build
       run: cd src && dotnet build --no-restore
     - name: Test
-      run: cd src && dotnet test --no-build --verbosity normal
+      run: cd tests && dotnet test --no-build --verbosity normal
