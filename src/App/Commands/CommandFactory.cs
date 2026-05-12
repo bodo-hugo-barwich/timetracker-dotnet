@@ -99,12 +99,17 @@ public class CommandFactory
 
             DateTime? startTime = null;
 
+            if (tags == null)
+            {
+                tags = Array.Empty<string>();
+            }   
+
             if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
             {
                 startTime = dt;
             }
 
-            _taskService.StartTask(project, tags.ToList(), description, startTime);
+            _taskService.StartTask(project, [.. tags], description, startTime);
         });
 
         return command;
@@ -193,6 +198,11 @@ public class CommandFactory
             var description = parseResult.GetValue(descriptionOption);
             var at = parseResult.GetValue(atOption);
 
+            if (tags == null)
+            {
+                tags = Array.Empty<string>();
+            }
+
             try
             {
                 DateTime? startTime = null;
@@ -202,7 +212,7 @@ public class CommandFactory
                     startTime = dt;
                 }
 
-                _taskService.AppendTask(project, tags.ToList(), description, startTime);
+                _taskService.AppendTask(project, [.. tags], description, startTime);
             }
             catch (InvalidOperationException ex)
             {
@@ -242,6 +252,11 @@ public class CommandFactory
             var tags = parseResult.GetValue(tagsOption);
             var description = parseResult.GetValue(descriptionOption);
             var at = parseResult.GetValue(atOption);
+
+            if (tags == null)
+            {
+                tags = Array.Empty<string>();
+            }
 
             try
             {
