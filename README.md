@@ -1,12 +1,14 @@
+[![Automated Testing](https://github.com/ev-bodo/timetracker-dotnet/actions/workflows/testing.yml/badge.svg)](https://github.com/ev-bodo/timetracker-dotnet/actions/workflows/testing.yml)
+
 # Time Tracker .NET 10 - Project Index
 
 ## 📋 Project Overview
 
-This is a complete rewrite of the Perl-based **App::TimeTracker** as a modern **.NET 10 console application** with a full subcommand interface.
+This is a complete rewrite of the _Perl_-based **App::TimeTracker** as a modern **.NET 10 console application** with a full subcommand interface.
 
-**Status**: ✅ Complete and working
-**Language**: C# 12 / .NET 10
-**Build**: Success with zero warnings
+**Status**: ✅ Complete and working\
+**Language**: C# 12 / .NET 10\
+**Build**: Success with zero warnings\
 
 ## 📁 File Structure
 
@@ -119,7 +121,7 @@ dotnet run -- list
 ## 🔧 Technology Stack
 
 | Component | Technology |
-|-----------|-----------|
+| :-- | :-- |
 | Runtime | .NET 10 |
 | Language | C# 12 |
 | CLI Framework | System.CommandLine 2.0-beta |
@@ -130,7 +132,7 @@ dotnet run -- list
 ## 📊 Code Statistics
 
 | Metric | Value |
-|--------|-------|
+| :-- | :-- |
 | Total Lines of Code | ~1,300 |
 | Source Files | 6 |
 | Documentation Files | 5 |
@@ -182,7 +184,7 @@ CSV Export: ✅ Working
 ## 📝 Project Files Summary
 
 | File | Lines | Purpose |
-|------|-------|---------|
+| :-- | :-- | :-- |
 | Program.cs | 12 | Entry point |
 | CommandFactory.cs | 270 | CLI definitions |
 | TaskService.cs | 150 | Task logic |
@@ -246,8 +248,8 @@ dotnet publish --configuration Release -o ./publish -r win-x64
 
 ---
 
-**Ready to get started?** 👉 Read [QUICKSTART.md](QUICKSTART.md)
+**Ready to get started?** 👉 Read [QUICKSTART.md](docs/QUICKSTART.md)
 
-**Want details?** 👉 Read [ARCHITECTURE.md](ARCHITECTURE.md)
+**Want details?** 👉 Read [ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-**Migrating from Perl?** 👉 Read [MIGRATION_SUMMARY.md](MIGRATION_SUMMARY.md)
+**Migrating from Perl?** 👉 Read [MIGRATION_SUMMARY.md](docs/MIGRATION_SUMMARY.md)
