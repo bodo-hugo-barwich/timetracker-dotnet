@@ -74,7 +74,7 @@ public class CommandFactory
         var tagsOption = new Option<string[]>("--tag", ["-t"])
         {
             Description = "Tags for the task",
-            DefaultValueFactory = parseResult => Array.Empty<string>()
+            DefaultValueFactory = parseResult => Array.Empty<string>(),
             Arity = ArgumentArity.ZeroOrMore
         };
         var descriptionOption = new Option<string?>("--description", ["-d"])
@@ -124,6 +124,7 @@ public class CommandFactory
         {
             Description = "Stop time (format: yyyy-MM-dd HH:mm)"
         };
+
         command.Options.Add(atOption);
 
         command.SetAction(parseResult =>
@@ -168,20 +169,16 @@ public class CommandFactory
         {
             Description = "Project name"
         };
-
         var tagsOption = new Option<string[]>("--tag", ["-t"])
         {
             Description = "Tags for the task",
-            DefaultValueFactory = parseResult => Array.Empty<string>()
+            DefaultValueFactory = parseResult => Array.Empty<string>(),
             Arity = ArgumentArity.ZeroOrMore
         };
-
-
         var descriptionOption = new Option<string?>("--description", ["-d"])
         {
             Description = "Task description"
         };
-
         var atOption = new Option<string?>("--at", ["-a"])
         {
             Description = "Start time (format: yyyy-MM-dd HH:mm)"
@@ -191,7 +188,6 @@ public class CommandFactory
         command.Options.Add(tagsOption);
         command.Options.Add(descriptionOption);
         command.Options.Add(atOption);
-
 
         command.SetAction(parseResult =>
         {
@@ -234,7 +230,7 @@ public class CommandFactory
         var tagsOption = new Option<string[]>("--tag", ["-t"])
         {
             Description = "Additional tags for the task",
-            DefaultValueFactory = parseResult => Array.Empty<string>()
+            DefaultValueFactory = parseResult => Array.Empty<string>(),
             Arity = ArgumentArity.ZeroOrMore
         };
         var descriptionOption = new Option<string?>("--description", ["-d"])
@@ -543,6 +539,13 @@ public class CommandFactory
             var project = parseResult.GetValue(projectOption);
             var from = parseResult.GetValue(fromOption);
             var to = parseResult.GetValue(toOption);
+
+            if (file == null)
+            {
+                Console.Error.WriteLine("Error: Output file path is required");
+
+                Environment.Exit(1);
+            }
 
             try
             {
