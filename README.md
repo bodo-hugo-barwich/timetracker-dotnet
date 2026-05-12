@@ -196,13 +196,13 @@ CSV Export: ✅ Working
 
 ## 🌟 Key Achievements
 
-✅ Complete feature parity with Perl version
-✅ Modern C# architecture
-✅ Maintains data compatibility
-✅ Production-ready code quality
-✅ Comprehensive documentation
-✅ Zero warnings build
-✅ Testable design
+✅ Complete feature parity with _Perl_ version\
+✅ Modern C# architecture\
+✅ Maintains data compatibility\
+✅ Production-ready code quality\
+✅ Comprehensive documentation\
+✅ Zero warnings build\
+✅ Testable design\
 ✅ Easy to extend
 
 ## 📞 Getting Help
@@ -215,15 +215,15 @@ CSV Export: ✅ Working
 
 ## 📄 License
 
-Same as original App::TimeTracker project
+Apache License 2.0 - See [LICENSE](LICENSE) for details.
 
 ## 🎓 Learning Resources
 
 From this project, you can learn:
 
-1. **System.CommandLine** - Modern CLI framework
+1. **`System.CommandLine`** - Modern CLI framework
 2. **Dependency Injection** - Service architecture
-3. **JSON Serialization** - System.Text.Json
+3. **JSON Serialization** - `System.Text.Json`
 4. **File I/O** - .NET file operations
 5. **Project Structure** - Layered architecture
 6. **C# Best Practices** - Modern language features

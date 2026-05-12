@@ -1,0 +1,12 @@
+Time Tracker for .NET
+Authored 2026 [EasyVista/Bodo (Hugo) Barwich <bbarwich.ext@easyvista.com>]
+
+This product includes software derived from the Time Tracker .NET project
+(https://github.com/ev-bodo/timetracker-dotnet)
+
+This product is inspired by the Perl project App::TimeTracker
+(https://metacpan.org/pod/App::TimeTracker)
+which is licensed under the Artistic License 2.0 and the GNU General Public License v2.0.
+
+This software is provided under the Apache License, Version 2.0.
+See the LICENSE file for details.
