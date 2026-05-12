@@ -75,6 +75,7 @@ public class CommandFactory
         {
             Description = "Tags for the task",
             DefaultValueFactory = parseResult => Array.Empty<string>()
+            Arity = ArgumentArity.ZeroOrMore
         };
         var descriptionOption = new Option<string?>("--description", ["-d"])
         {
@@ -172,6 +173,7 @@ public class CommandFactory
         {
             Description = "Tags for the task",
             DefaultValueFactory = parseResult => Array.Empty<string>()
+            Arity = ArgumentArity.ZeroOrMore
         };
 
 
@@ -233,6 +235,7 @@ public class CommandFactory
         {
             Description = "Additional tags for the task",
             DefaultValueFactory = parseResult => Array.Empty<string>()
+            Arity = ArgumentArity.ZeroOrMore
         };
         var descriptionOption = new Option<string?>("--description", ["-d"])
         {
