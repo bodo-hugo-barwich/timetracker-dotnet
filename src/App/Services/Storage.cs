@@ -94,8 +94,10 @@ public class Storage
             var json = File.ReadAllText(_projectsConfigFile.FullName);
             return JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new Dictionary<string, string>();
         }
-        catch
+        catch (Exception ex)
         {
+            Console.Error.WriteLine($"Configuration File '{_projectsConfigFile.FullName}': Read Configuration failed with Exception! Message: {ex.Message}");
+
             return new Dictionary<string, string>();
         }
     }
@@ -103,7 +105,11 @@ public class Storage
     public void SaveProjectsConfig(Dictionary<string, string> projects)
     {
         var json = JsonSerializer.Serialize(projects, new JsonSerializerOptions { WriteIndented = true });
+
         File.WriteAllText(_projectsConfigFile.FullName, json);
+
+        // Refresh FileInfo cache    
+        _projectsConfigFile.Refresh();
     }
 
     /// <summary>

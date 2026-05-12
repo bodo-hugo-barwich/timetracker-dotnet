@@ -2,7 +2,6 @@
 using System.CommandLine.Invocation;
 
 using VersionTool.Commands;
-using VersionTool.Services;
 
 namespace VersionTool;
 

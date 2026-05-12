@@ -1,6 +1,8 @@
 using System.CommandLine;
-using TimeTracker.Services;
+using System.CommandLine.Invocation;
+
 using TimeTracker.Commands;
+using TimeTracker.Services;
 
 // Initialize services
 var storage = new Storage();
@@ -11,5 +13,4 @@ var taskService = new Tasks(storage, projectService);
 var commandFactory = new CommandFactory(storage, projectService, taskService);
 var rootCommand = commandFactory.BuildRootCommand();
 
-return rootCommand.InvokeAsync(args).Result;
-
+return rootCommand.Parse(args).Invoke();

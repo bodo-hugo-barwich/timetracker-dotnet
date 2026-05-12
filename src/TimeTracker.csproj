@@ -1,10 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>TimeTracker</RootNamespace>
     <AssemblyName>timetracker</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Authors>bbarwich.ext@easyvista.com</Authors>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -14,11 +14,11 @@
   </PropertyGroup>
 	
   <ItemGroup>
-    <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
-    <PackageReference Include="CsvHelper" Version="30.0.0" />
+    <PackageReference Include="System.CommandLine" Version="2.0.7" />
+    <PackageReference Include="CsvHelper" Version="33.1.0" />
     <PackageReference Include="WixToolset.UI.wixext" Version="7.0.0" />
-    <PackageReference Include="WixToolset.Util.wixext" Version="5.*" />
-    <PackageReference Include="WixToolset.Netfx.wixext" Version="5.*" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="7.0.0" />
+    <PackageReference Include="WixToolset.Netfx.wixext" Version="7.0.0" />
   </ItemGroup>
 
 </Project>

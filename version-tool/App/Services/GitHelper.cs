@@ -38,7 +38,7 @@ public static class GitHelper
             if (Path.IsPathRooted(filepath))
             {
                 var repoRoot = repo.Info.WorkingDirectory;
-                
+
                 relativePath = Path.GetRelativePath(repoRoot, filepath).Replace('\\', '/');
             }
 

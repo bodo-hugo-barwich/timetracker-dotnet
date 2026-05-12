@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -27,16 +28,16 @@ public class CommandFactory
     {
         var root = new RootCommand("Time tracking for impatient and lazy command line lovers");
 
-        root.AddCommand(BuildInitCommand());
-        root.AddCommand(BuildStartCommand());
-        root.AddCommand(BuildStopCommand());
-        root.AddCommand(BuildCurrentCommand());
-        root.AddCommand(BuildAppendCommand());
-        root.AddCommand(BuildContinueCommand());
-        root.AddCommand(BuildStatusCommand());
-        root.AddCommand(BuildListCommand());
-        root.AddCommand(BuildReportCommand());
-        root.AddCommand(BuildExportCommand());
+        root.Subcommands.Add(BuildInitCommand());
+        root.Subcommands.Add(BuildStartCommand());
+        root.Subcommands.Add(BuildStopCommand());
+        root.Subcommands.Add(BuildCurrentCommand());
+        root.Subcommands.Add(BuildAppendCommand());
+        root.Subcommands.Add(BuildContinueCommand());
+        root.Subcommands.Add(BuildStatusCommand());
+        root.Subcommands.Add(BuildListCommand());
+        root.Subcommands.Add(BuildReportCommand());
+        root.Subcommands.Add(BuildExportCommand());
 
         return root;
     }
@@ -45,8 +46,17 @@ public class CommandFactory
     {
         var command = new Command("init", "Initialize tracker for the current project directory");
 
-        command.SetHandler(() =>
+        var projectArg = new Argument<string[]>("project")
         {
+            Description = "Name of the project to initialize",
+        };
+
+        command.Arguments.Add(projectArg);
+
+        command.SetAction(parseResult =>
+        {
+            var project = parseResult.GetValue(projectArg);
+
             _projectService.InitializeProject();
         });
 
@@ -57,37 +67,51 @@ public class CommandFactory
     {
         var command = new Command("start", "Start tracking time on a task");
 
-        var projectOption = new Option<string?>(
-            new[] { "--project", "-p" },
-            "Project name");
-        command.AddOption(projectOption);
-
-        var tagsOption = new Option<string[]>(
-            new[] { "--tag", "-t" },
-            () => Array.Empty<string>(),
-            "Tags for the task");
-        command.AddOption(tagsOption);
-
-        var descriptionOption = new Option<string?>(
-            new[] { "--description", "-d" },
-            "Task description");
-        command.AddOption(descriptionOption);
-
-        var atOption = new Option<string?>(
-            new[] { "--at" },
-            "Start time (format: yyyy-MM-dd HH:mm)");
-        command.AddOption(atOption);
-
-        command.SetHandler((project, tags, description, at) =>
+        var projectOption = new Option<string?>("--project", ["-p"])
         {
+            Description = "Project name"
+        };
+        var tagsOption = new Option<string[]>("--tag", ["-t"])
+        {
+            Description = "Tags for the task",
+            DefaultValueFactory = parseResult => Array.Empty<string>(),
+            Arity = ArgumentArity.ZeroOrMore
+        };
+        var descriptionOption = new Option<string?>("--description", ["-d"])
+        {
+            Description = "Task description"
+        };
+        var atOption = new Option<string?>("--at")
+        {
+            Description = "Start time (format: yyyy-MM-dd HH:mm)"
+        };
+
+        command.Options.Add(projectOption);
+        command.Options.Add(tagsOption);
+        command.Options.Add(descriptionOption);
+        command.Options.Add(atOption);
+
+        command.SetAction(parseResult =>
+        {
+            var project = parseResult.GetValue(projectOption);
+            var tags = parseResult.GetValue(tagsOption);
+            var description = parseResult.GetValue(descriptionOption);
+            var at = parseResult.GetValue(atOption);
+
             DateTime? startTime = null;
+
+            if (tags == null)
+            {
+                tags = Array.Empty<string>();
+            }   
+
             if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
             {
                 startTime = dt;
             }
 
-            _taskService.StartTask(project, tags.ToList(), description, startTime);
-        }, projectOption, tagsOption, descriptionOption, atOption);
+            _taskService.StartTask(project, [.. tags], description, startTime);
+        });
 
         return command;
     }
@@ -96,16 +120,21 @@ public class CommandFactory
     {
         var command = new Command("stop", "Stop tracking current task");
 
-        var atOption = new Option<string?>(
-            new[] { "--at" },
-            "Stop time (format: yyyy-MM-dd HH:mm)");
-        command.AddOption(atOption);
-
-        command.SetHandler((at) =>
+        var atOption = new Option<string?>("--at")
         {
+            Description = "Stop time (format: yyyy-MM-dd HH:mm)"
+        };
+
+        command.Options.Add(atOption);
+
+        command.SetAction(parseResult =>
+        {
+            var at = parseResult.GetValue(atOption);
+
             try
             {
                 DateTime? stopTime = null;
+
                 if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
                 {
                     stopTime = dt;
@@ -118,7 +147,7 @@ public class CommandFactory
                 Console.WriteLine($"Error: {ex.Message}");
                 Environment.Exit(1);
             }
-        }, atOption);
+        });
 
         return command;
     }
@@ -126,7 +155,9 @@ public class CommandFactory
     private Command BuildCurrentCommand()
     {
         var command = new Command("current", "Show currently running task");
-        command.SetHandler(() => _taskService.ShowCurrent());
+
+        command.SetAction(parseResult => _taskService.ShowCurrent());
+
         return command;
     }
 
@@ -134,45 +165,60 @@ public class CommandFactory
     {
         var command = new Command("append", "Continue from the last task");
 
-        var projectOption = new Option<string?>(
-            new[] { "--project", "-p" },
-            "Project name");
-        command.AddOption(projectOption);
-
-        var tagsOption = new Option<string[]>(
-            new[] { "--tag", "-t" },
-            () => Array.Empty<string>(),
-            "Tags for the task");
-        command.AddOption(tagsOption);
-
-        var descriptionOption = new Option<string?>(
-            new[] { "--description", "-d" },
-            "Task description");
-        command.AddOption(descriptionOption);
-
-        var atOption = new Option<string?>(
-            new[] { "--at" },
-            "Start time (format: yyyy-MM-dd HH:mm)");
-        command.AddOption(atOption);
-
-        command.SetHandler((project, tags, description, at) =>
+        var projectOption = new Option<string?>("--project", ["-p"])
         {
+            Description = "Project name"
+        };
+        var tagsOption = new Option<string[]>("--tag", ["-t"])
+        {
+            Description = "Tags for the task",
+            DefaultValueFactory = parseResult => Array.Empty<string>(),
+            Arity = ArgumentArity.ZeroOrMore
+        };
+        var descriptionOption = new Option<string?>("--description", ["-d"])
+        {
+            Description = "Task description"
+        };
+        var atOption = new Option<string?>("--at", ["-a"])
+        {
+            Description = "Start time (format: yyyy-MM-dd HH:mm)"
+        };
+
+        command.Options.Add(projectOption);
+        command.Options.Add(tagsOption);
+        command.Options.Add(descriptionOption);
+        command.Options.Add(atOption);
+
+        command.SetAction(parseResult =>
+        {
+            var project = parseResult.GetValue(projectOption);
+            var tags = parseResult.GetValue(tagsOption);
+            var description = parseResult.GetValue(descriptionOption);
+            var at = parseResult.GetValue(atOption);
+
+            if (tags == null)
+            {
+                tags = Array.Empty<string>();
+            }
+
             try
             {
                 DateTime? startTime = null;
+
                 if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
                 {
                     startTime = dt;
                 }
 
-                _taskService.AppendTask(project, tags.ToList(), description, startTime);
+                _taskService.AppendTask(project, [.. tags], description, startTime);
             }
             catch (InvalidOperationException ex)
             {
                 Console.WriteLine($"Error: {ex.Message}");
+
                 Environment.Exit(1);
             }
-        }, projectOption, tagsOption, descriptionOption, atOption);
+        });
 
         return command;
     }
@@ -181,27 +227,40 @@ public class CommandFactory
     {
         var command = new Command("continue", "Continue the last task");
 
-        var tagsOption = new Option<string[]>(
-            new[] { "--tag", "-t" },
-            () => Array.Empty<string>(),
-            "Additional tags for the task");
-        command.AddOption(tagsOption);
-
-        var descriptionOption = new Option<string?>(
-            new[] { "--description", "-d" },
-            "Task description");
-        command.AddOption(descriptionOption);
-
-        var atOption = new Option<string?>(
-            new[] { "--at" },
-            "Start time (format: yyyy-MM-dd HH:mm)");
-        command.AddOption(atOption);
-
-        command.SetHandler((tags, description, at) =>
+        var tagsOption = new Option<string[]>("--tag", ["-t"])
         {
+            Description = "Additional tags for the task",
+            DefaultValueFactory = parseResult => Array.Empty<string>(),
+            Arity = ArgumentArity.ZeroOrMore
+        };
+        var descriptionOption = new Option<string?>("--description", ["-d"])
+        {
+            Description = "Task description"
+        };
+        var atOption = new Option<string?>("--at", ["-a"])
+        {
+            Description = "Start time (format: yyyy-MM-dd HH:mm)"
+        };
+
+        command.Options.Add(tagsOption);
+        command.Options.Add(descriptionOption);
+        command.Options.Add(atOption);
+
+        command.SetAction(parseResult =>
+        {
+            var tags = parseResult.GetValue(tagsOption);
+            var description = parseResult.GetValue(descriptionOption);
+            var at = parseResult.GetValue(atOption);
+
+            if (tags == null)
+            {
+                tags = Array.Empty<string>();
+            }
+
             try
             {
                 DateTime? startTime = null;
+
                 if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
                 {
                     startTime = dt;
@@ -221,7 +280,7 @@ public class CommandFactory
                 Console.WriteLine($"Error: {ex.Message}");
                 Environment.Exit(1);
             }
-        }, tagsOption, descriptionOption, atOption);
+        });
 
         return command;
     }
@@ -229,9 +288,11 @@ public class CommandFactory
     private Command BuildStatusCommand()
     {
         var command = new Command("status", "Show project status");
-        command.SetHandler(() =>
+
+        command.SetAction(parseResult =>
         {
             var projects = _projectService.GetAllProjects();
+
             if (projects.Count == 0)
             {
                 Console.WriteLine("No projects registered");
@@ -239,12 +300,14 @@ public class CommandFactory
             else
             {
                 Console.WriteLine("Registered projects:");
+
                 foreach (var (name, path) in projects)
                 {
                     Console.WriteLine($"  {name}: {path}");
                 }
             }
         });
+
         return command;
     }
 
@@ -252,23 +315,29 @@ public class CommandFactory
     {
         var command = new Command("list", "List tracked tasks");
 
-        var projectOption = new Option<string?>(
-            new[] { "--project", "-p" },
-            "Filter by project");
-        command.AddOption(projectOption);
-
-        var fromOption = new Option<string?>(
-            new[] { "--from", "-f" },
-            "From date");
-        command.AddOption(fromOption);
-
-        var toOption = new Option<string?>(
-            new[] { "--to", "-t" },
-            "To date");
-        command.AddOption(toOption);
-
-        command.SetHandler((project, from, to) =>
+        var projectOption = new Option<string?>("--project", ["-p"])
         {
+            Description = "Filter by project"
+        };
+        var fromOption = new Option<string?>("--from", ["-f"])
+        {
+            Description = "From date"
+        };
+        var toOption = new Option<string?>("--to", ["-t"])
+        {
+            Description = "To date"
+        };
+
+        command.Options.Add(projectOption);
+        command.Options.Add(fromOption);
+        command.Options.Add(toOption);
+
+        command.SetAction(parseResult =>
+        {
+            var project = parseResult.GetValue(projectOption);
+            var from = parseResult.GetValue(fromOption);
+            var to = parseResult.GetValue(toOption);
+
             DateTime? fromDate = null;
             DateTime? toDate = null;
 
@@ -279,6 +348,7 @@ public class CommandFactory
                 toDate = t;
 
             var tasks = _storage.LoadTaskHistory(fromDate, toDate, project);
+
             if (tasks.Count == 0)
             {
                 Console.WriteLine("No tasks found");
@@ -286,6 +356,7 @@ public class CommandFactory
             else
             {
                 var totalDuration = TimeSpan.Zero;
+
                 foreach (var task in tasks)
                 {
                     var duration = task.Duration ?? TimeSpan.Zero;
@@ -297,7 +368,7 @@ public class CommandFactory
                 }
                 Console.WriteLine($"\nTotal: {FormatDuration(totalDuration)}");
             }
-        }, projectOption, fromOption, toOption);
+        });
 
         return command;
     }
@@ -306,18 +377,23 @@ public class CommandFactory
     {
         var command = new Command("report", "Generate a time report grouped by project");
 
-        var thisOption = new Option<string?>(
-            new[] { "--this" },
-            "Time period: day, week, month, or 'YYYY-MM-DD' for specific date");
-        command.AddOption(thisOption);
-
-        var projectOption = new Option<string?>(
-            new[] { "--project", "-p" },
-            "Filter by project");
-        command.AddOption(projectOption);
-
-        command.SetHandler((thisPeriod, project) =>
+        var projectOption = new Option<string?>("--project", ["-p"])
         {
+            Description = "Filter by project"
+        };
+        var thisOption = new Option<string?>("--this")
+        {
+            Description = "Time period: day, week, month, or 'YYYY-MM-DD' for specific date"
+        };
+
+        command.Options.Add(thisOption);
+        command.Options.Add(projectOption);
+
+        command.SetAction(parseResult =>
+        {
+            var project = parseResult.GetValue(projectOption);
+            var thisPeriod = parseResult.GetValue(thisOption);
+
             DateTime? fromDate = null;
             DateTime? toDate = null;
 
@@ -357,6 +433,7 @@ public class CommandFactory
             if (tasks.Count == 0)
             {
                 Console.WriteLine("No tasks found");
+
                 return;
             }
 
@@ -382,12 +459,14 @@ public class CommandFactory
                     }
 
                     var (parentTotal, subprojects) = projectGroups[parentProject];
+
                     projectGroups[parentProject] = (parentTotal + duration, subprojects);
 
                     if (!subprojects.ContainsKey(projectName))
                     {
                         subprojects[projectName] = TimeSpan.Zero;
                     }
+
                     subprojects[projectName] += duration;
                 }
                 else
@@ -399,6 +478,7 @@ public class CommandFactory
                     }
 
                     var (parentTotal, subprojects) = projectGroups[projectName];
+
                     projectGroups[projectName] = (parentTotal + duration, subprojects);
                 }
             }
@@ -416,7 +496,7 @@ public class CommandFactory
             }
 
             Console.WriteLine($"{"total",-24} {FormatDuration(totalDuration)}");
-        }, thisOption, projectOption);
+        });
 
         return command;
     }
@@ -430,29 +510,43 @@ public class CommandFactory
     {
         var command = new Command("export", "Export tasks to CSV file");
 
-        var fileOption = new Option<string>(
-            new[] { "--file", "-f" },
-            "Output CSV file path (required)");
-        fileOption.IsRequired = true;
-        command.AddOption(fileOption);
-
-        var projectOption = new Option<string?>(
-            new[] { "--project", "-p" },
-            "Filter by project");
-        command.AddOption(projectOption);
-
-        var fromOption = new Option<string?>(
-            new[] { "--from" },
-            "Start date (format: yyyy-MM-dd or yyyy-MM-dd HH:mm)");
-        command.AddOption(fromOption);
-
-        var toOption = new Option<string?>(
-            new[] { "--to" },
-            "End date (format: yyyy-MM-dd or yyyy-MM-dd HH:mm)");
-        command.AddOption(toOption);
-
-        command.SetHandler((file, project, from, to) =>
+        var fileOption = new Option<string>("--file", ["-f"])
         {
+            Description = "Output CSV file path (required)",
+            Required = true
+        };
+        var projectOption = new Option<string?>("--project", ["-p"])
+        {
+            Description = "Filter by project"
+        };
+        var fromOption = new Option<string?>("--from", ["-f"])
+        {
+            Description = "Start date (format: yyyy-MM-dd or yyyy-MM-dd HH:mm)"
+        };
+        var toOption = new Option<string?>("--to", ["-t"])
+        {
+            Description = "End date (format: yyyy-MM-dd or yyyy-MM-dd HH:mm)"
+        };
+
+        command.Options.Add(fileOption);
+        command.Options.Add(projectOption);
+        command.Options.Add(fromOption);
+        command.Options.Add(toOption);
+
+        command.SetAction(parseResult =>
+        {
+            var file = parseResult.GetValue(fileOption);
+            var project = parseResult.GetValue(projectOption);
+            var from = parseResult.GetValue(fromOption);
+            var to = parseResult.GetValue(toOption);
+
+            if (file == null)
+            {
+                Console.Error.WriteLine("Error: Output file path is required");
+
+                Environment.Exit(1);
+            }
+
             try
             {
                 DateTime? fromDate = null;
@@ -512,7 +606,7 @@ public class CommandFactory
                 Console.WriteLine($"Error: {ex.Message}");
                 Environment.Exit(1);
             }
-        }, fileOption, projectOption, fromOption, toOption);
+        });
 
         return command;
     }
