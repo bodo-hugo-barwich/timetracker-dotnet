@@ -124,9 +124,9 @@ dotnet run -- list
 | :-- | :-- |
 | Runtime | .NET 10 |
 | Language | C# 12 |
-| CLI Framework | System.CommandLine 2.0-beta |
-| Serialization | System.Text.Json |
-| Storage | JSON files (same as Perl) |
+| CLI Framework | `System.CommandLine` 2.0.7 |
+| Serialization | `System.Text.Json` |
+| Storage | JSON files (same as _Perl_) |
 | Project Format | .NET SDK format |
 
 ## 📊 Code Statistics
