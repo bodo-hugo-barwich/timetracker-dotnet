@@ -104,15 +104,7 @@ public class CommandFactory
 
             DateTime? startTime = null;
 
-            if (!string.IsNullOrEmpty(project))
-            {
-                project = project.Trim(' ', '\'');
-            }
-
-            if (tags == null)
-            {
-                tags = Array.Empty<string>();
-            }   
+            tags ??= Array.Empty<string>();   
 
             if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
             {

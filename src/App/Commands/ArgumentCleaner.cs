@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.CommandLine.Parsing;
 using System.Linq;
 
@@ -18,7 +19,7 @@ internal class ArgumentCleaner
         {
             string? token = result.Tokens.FirstOrDefault()?.Value;
 
-            return CleanString(token);
+            return ValidateStringValue(token);
         };
     }
 
@@ -29,9 +30,9 @@ internal class ArgumentCleaner
     {
         return result =>
         {
-            var tokens = result.Tokens.Select(t => CleanString(t.Value)).Where(v => v != null).Cast<string>().ToArray();
+            var tokens = result.Tokens.Select(t => ValidateStringValue(t.Value)).Where(v => v != null).Cast<string>().ToArray();
 
-            return tokens.Length > 0 ? tokens : Array.Empty<string>();
+            return tokens.Length > 0 ? tokens : [];
         };
     }
 
@@ -66,9 +67,17 @@ internal class ArgumentCleaner
     /// <summary>
     /// Cleans and normalizes string options by trimming whitespace and quotes.
     /// </summary>
-    public static string? CleanString(string? value)
+    public static string? ValidateStringValue(string? value)
     {
-        return string.IsNullOrEmpty(value) ? null : value.Trim(' ', '\'', '"');
+        if (string.IsNullOrEmpty(value))
+            return null;
+
+        if ((value.StartsWith('\'') || value.EndsWith('\'')))
+        {
+            throw new NotSupportedException($"Option Value <{value}>: Value is invalid! Single quotes are not supported. Use double quotes instead.");
+        }
+
+        return value;
     }
 
     /// <summary>
