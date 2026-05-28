@@ -1,6 +1,8 @@
 # Project Files
 .vs
 .vs/*
+**/Properties/launchSettings.json
+**/*.csproj.user
 
 # .NET compile artefacts
 bin

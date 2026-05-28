@@ -46,9 +46,10 @@ public class CommandFactory
     {
         var command = new Command("init", "Initialize tracker for the current project directory");
 
-        var projectArg = new Argument<string[]>("project")
+        var projectArg = new Argument<string?>("project")
         {
             Description = "Name of the project to initialize",
+            CustomParser = ArgumentCleaner.CreateStringParser()
         };
 
         command.Arguments.Add(projectArg);
@@ -57,7 +58,7 @@ public class CommandFactory
         {
             var project = parseResult.GetValue(projectArg);
 
-            _projectService.InitializeProject();
+            _projectService.InitializeProject(projectName: project);
         });
 
         return command;
@@ -69,17 +70,20 @@ public class CommandFactory
 
         var projectOption = new Option<string?>("--project", ["-p"])
         {
-            Description = "Project name"
+            Description = "Project name",
+            CustomParser = ArgumentCleaner.CreateStringParser()
         };
         var tagsOption = new Option<string[]>("--tag", ["-t"])
         {
             Description = "Tags for the task",
             DefaultValueFactory = parseResult => Array.Empty<string>(),
-            Arity = ArgumentArity.ZeroOrMore
+            Arity = ArgumentArity.ZeroOrMore,
+            CustomParser = ArgumentCleaner.CreateStringArrayParser()
         };
         var descriptionOption = new Option<string?>("--description", ["-d"])
         {
-            Description = "Task description"
+            Description = "Task description",
+            CustomParser = ArgumentCleaner.CreateStringParser()
         };
         var atOption = new Option<string?>("--at")
         {
@@ -99,6 +103,11 @@ public class CommandFactory
             var at = parseResult.GetValue(atOption);
 
             DateTime? startTime = null;
+
+            if (!string.IsNullOrEmpty(project))
+            {
+                project = project.Trim(' ', '\'');
+            }
 
             if (tags == null)
             {
