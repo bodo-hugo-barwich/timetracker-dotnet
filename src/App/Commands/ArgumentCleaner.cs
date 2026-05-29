@@ -45,7 +45,7 @@ internal class ArgumentCleaner
     {
         return static result =>
         {
-            string? token = result.Tokens.FirstOrDefault()?.Value;
+            string? token = result.Tokens.Count > 0 ? result.Tokens[0].Value : null;
 
             return ValidateStringValue(token);
         };
@@ -71,7 +71,7 @@ internal class ArgumentCleaner
     {
         return result =>
         {
-            string? token = result.Tokens.FirstOrDefault()?.Value;
+            string? token = result.Tokens.Count > 0 ? result.Tokens[0].Value : null;
 
             return TryParseDateTime(token);
         };
@@ -84,7 +84,7 @@ internal class ArgumentCleaner
     {
         return result =>
         {
-            string? token = result.Tokens.FirstOrDefault()?.Value;
+            string? token = result.Tokens.Count > 0 ? result.Tokens[0].Value : null;
 
             return TryParseDateTime(token, format);
         };
