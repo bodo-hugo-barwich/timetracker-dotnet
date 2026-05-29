@@ -46,9 +46,10 @@ public class CommandFactory
     {
         var command = new Command("init", "Initialize tracker for the current project directory");
 
-        var projectArg = new Argument<string[]>("project")
+        var projectArg = new Argument<string?>("project")
         {
             Description = "Name of the project to initialize",
+            CustomParser = ArgumentCleaner.CreateStringParser()
         };
 
         command.Arguments.Add(projectArg);
@@ -57,7 +58,7 @@ public class CommandFactory
         {
             var project = parseResult.GetValue(projectArg);
 
-            _projectService.InitializeProject();
+            _projectService.InitializeProject(projectName: project);
         });
 
         return command;
@@ -69,17 +70,20 @@ public class CommandFactory
 
         var projectOption = new Option<string?>("--project", ["-p"])
         {
-            Description = "Project name"
+            Description = "Project name",
+            CustomParser = ArgumentCleaner.CreateStringParser()
         };
         var tagsOption = new Option<string[]>("--tag", ["-t"])
         {
             Description = "Tags for the task",
-            DefaultValueFactory = parseResult => Array.Empty<string>(),
-            Arity = ArgumentArity.ZeroOrMore
+            DefaultValueFactory = parseResult => [],
+            Arity = ArgumentArity.ZeroOrMore,
+            CustomParser = ArgumentCleaner.CreateStringArrayParser()
         };
         var descriptionOption = new Option<string?>("--description", ["-d"])
         {
-            Description = "Task description"
+            Description = "Task description",
+            CustomParser = ArgumentCleaner.CreateStringParser()
         };
         var atOption = new Option<string?>("--at")
         {
@@ -100,10 +104,7 @@ public class CommandFactory
 
             DateTime? startTime = null;
 
-            if (tags == null)
-            {
-                tags = Array.Empty<string>();
-            }   
+            tags ??= [];
 
             if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
             {
@@ -196,10 +197,7 @@ public class CommandFactory
             var description = parseResult.GetValue(descriptionOption);
             var at = parseResult.GetValue(atOption);
 
-            if (tags == null)
-            {
-                tags = Array.Empty<string>();
-            }
+            tags ??= [];
 
             try
             {
@@ -252,10 +250,7 @@ public class CommandFactory
             var description = parseResult.GetValue(descriptionOption);
             var at = parseResult.GetValue(atOption);
 
-            if (tags == null)
-            {
-                tags = Array.Empty<string>();
-            }
+            tags ??= [];
 
             try
             {
@@ -385,17 +380,35 @@ public class CommandFactory
         {
             Description = "Time period: day, week, month, or 'YYYY-MM-DD' for specific date"
         };
+        var fromOption = new Option<string?>("--from", ["-f"])
+        {
+            Description = "From date"
+        };
+        var toOption = new Option<string?>("--to", ["-t"])
+        {
+            Description = "To date"
+        };
 
-        command.Options.Add(thisOption);
         command.Options.Add(projectOption);
+        command.Options.Add(thisOption);
+        command.Options.Add(fromOption);
+        command.Options.Add(toOption);
 
         command.SetAction(parseResult =>
         {
             var project = parseResult.GetValue(projectOption);
             var thisPeriod = parseResult.GetValue(thisOption);
+            string? from = parseResult.GetValue(fromOption);
+            string? to = parseResult.GetValue(toOption);
 
             DateTime? fromDate = null;
             DateTime? toDate = null;
+
+            if (!string.IsNullOrEmpty(from) && DateTime.TryParse(from, out var f))
+                fromDate = f;
+
+            if (!string.IsNullOrEmpty(to) && DateTime.TryParse(to, out var t))
+                toDate = t;
 
             // Parse time period
             if (!string.IsNullOrEmpty(thisPeriod))
@@ -404,25 +417,25 @@ public class CommandFactory
                 switch (thisPeriod.ToLower())
                 {
                     case "day":
-                        fromDate = now.Date;
-                        toDate = now.Date.AddDays(1).AddSeconds(-1);
+                        fromDate ??= now.Date;
+                        toDate ??= now.Date.AddDays(1).AddSeconds(-1);
                         break;
                     case "week":
                         var dayOfWeek = (int)now.DayOfWeek;
                         var daysToMonday = dayOfWeek == 0 ? 6 : dayOfWeek - 1;
-                        fromDate = now.Date.AddDays(-daysToMonday);
-                        toDate = fromDate.Value.AddDays(7).AddSeconds(-1);
+                        fromDate ??= now.Date.AddDays(-daysToMonday);
+                        toDate ??= fromDate.Value.AddDays(7).AddSeconds(-1);
                         break;
                     case "month":
-                        fromDate = new DateTime(now.Year, now.Month, 1);
-                        toDate = fromDate.Value.AddMonths(1).AddSeconds(-1);
+                        fromDate ??= new DateTime(now.Year, now.Month, 1);
+                        toDate ??= fromDate.Value.AddMonths(1).AddSeconds(-1);
                         break;
                     default:
                         // Try parsing as a specific date
                         if (DateTime.TryParse(thisPeriod, out var specificDate))
                         {
-                            fromDate = specificDate.Date;
-                            toDate = specificDate.Date.AddDays(1).AddSeconds(-1);
+                            fromDate ??= specificDate.Date;
+                            toDate ??= specificDate.Date.AddDays(1).AddSeconds(-1);
                         }
                         break;
                 }

@@ -309,7 +309,7 @@ public class ProjectsTests : IDisposable
         Directory.SetCurrentDirectory(projectDir);
 
         // Act
-        var result = Projects.FindCurrentProject();
+        var result = Projects.FindDirectoryProject();
 
         // Assert
         Assert.Null(result);
@@ -333,7 +333,7 @@ public class ProjectsTests : IDisposable
         _projectsService.InitializeProject(projectName: "FindableProject");
 
         // Act
-        var result = Projects.FindCurrentProject();
+        var result = Projects.FindDirectoryProject();
 
         // Assert
         Assert.NotNull(result);
@@ -363,7 +363,7 @@ public class ProjectsTests : IDisposable
         Directory.SetCurrentDirectory(childDir);
 
         // Act
-        var result = Projects.FindCurrentProject();
+        var result = Projects.FindDirectoryProject();
 
         // Assert
         Assert.NotNull(result);
@@ -389,7 +389,7 @@ public class ProjectsTests : IDisposable
         _projectsService.InitializeProject(projectName: "NameTest");
 
         // Act
-        var projectName = Projects.GetProjectName();
+        var projectName = Projects.GetDirectoryProjectName();
 
         // Assert
         Assert.Equal("NameTest", projectName);

@@ -36,7 +36,7 @@ public class Tasks
         // Auto-detect project from current directory
         if (string.IsNullOrEmpty(project))
         {
-            project = Projects.GetProjectName();
+            project = Projects.GetDirectoryProjectName();
         }
 
         if (string.IsNullOrEmpty(project))
