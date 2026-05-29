@@ -104,7 +104,7 @@ public class CommandFactory
 
             DateTime? startTime = null;
 
-            tags ??= [];   
+            tags ??= [];
 
             if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
             {

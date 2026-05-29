@@ -62,7 +62,7 @@ public class Projects
     /// <summary>
     /// Find the current project by looking for .tracker.json in current or parent directories
     /// </summary>
-    public static (string ProjectName, string ProjectPath, string? ParentProject)? FindCurrentProject()
+    public static (string ProjectName, string ProjectPath, string? ParentProject)? FindDirectoryProject()
     {
         var cwd = Directory.GetCurrentDirectory();
         var currentDir = new DirectoryInfo(cwd);
@@ -110,9 +110,9 @@ public class Projects
     /// <summary>
     /// Get the project name from the current directory or parent directories
     /// </summary>
-    public static string? GetProjectName()
+    public static string? GetDirectoryProjectName()
     {
-        var projectInfo = FindCurrentProject();
+        var projectInfo = FindDirectoryProject();
 
         return projectInfo?.ProjectName;
     }
@@ -122,7 +122,7 @@ public class Projects
     /// </summary>
     public static string? GetProjectPath()
     {
-        var projectInfo = FindCurrentProject();
+        var projectInfo = FindDirectoryProject();
         return projectInfo?.ProjectPath;
     }
 
@@ -131,7 +131,7 @@ public class Projects
     /// </summary>
     public static string? GetParentProject()
     {
-        var projectInfo = FindCurrentProject();
+        var projectInfo = FindDirectoryProject();
 
         return projectInfo?.ParentProject;
     }

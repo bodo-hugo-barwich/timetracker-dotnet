@@ -11,11 +11,39 @@ namespace TimeTracker.Commands;
 internal class ArgumentCleaner
 {
     /// <summary>
+    /// Normalizes and reconstructs arguments from PowerShell splitting.
+    /// </summary>
+    public static string[] NormalizeArguments(string[] args)
+    {
+        var argList = new List<string>();
+        var idxArg = 0;
+
+        while (idxArg < args.Length)
+        {
+            // If it's an option flag
+            if (args[idxArg].StartsWith("--")
+                || (args[idxArg].StartsWith('-') && !char.IsDigit(args[idxArg][1]))
+                || args[idxArg].StartsWith('/'))
+            {
+                argList.Add(args[idxArg]);
+            }
+            else
+            {
+                argList.Add(GroupQuotedValue(args, ref idxArg));
+            }
+
+            idxArg++;
+        }
+
+        return [.. argList];
+    }
+
+    /// <summary>
     /// Creates a custom parser for string options that cleans quotes and whitespace.
     /// </summary>
     public static Func<ArgumentResult, string?> CreateStringParser()
     {
-        return result =>
+        return static result =>
         {
             string? token = result.Tokens.FirstOrDefault()?.Value;
 
@@ -63,6 +91,70 @@ internal class ArgumentCleaner
     }
 
     // ... (keep your existing helper methods) ...
+
+    /// <summary>
+    /// Reconstructs a value that may have been split by PowerShell due to spaces inside single quotes.
+    /// Example: 'Not Exists' becomes ['Not, Exists'] -> reconstructs to "Not Exists"
+    /// </summary>
+    private static string GroupQuotedValue(string[] args, ref int index)
+    {
+        if (!args[index].StartsWith('\'') && !args[index].EndsWith('\''))
+            // No quotes, return as-is
+            return args[index];
+
+        // Completely quoted in single argument: 'value'
+        if (args[index].StartsWith('\'') && args[index].EndsWith('\''))
+            // Single Value in single quotes, remove quotes and return
+            return args[index].Trim('\'');
+
+        // Is a single-quoted value (starts with ' but doesn't end with ')
+        var currentArg = args[index].TrimStart('\'');
+
+        if (currentArg.Contains(' '))
+            currentArg = $"\"{currentArg}\""; // Wrap in double quotes if it contains spaces
+
+        var valueList = new List<string>
+        {
+            currentArg // Remove leading '
+        };
+
+        index++;
+
+        // Collect parts until we find the closing '
+        while (index < args.Length)
+        {
+            if ((args[index].StartsWith('-') && !char.IsDigit(args[index][1])) || args[index].StartsWith('/'))
+                // Argument is a new option flag, stop collecting
+                break;
+
+            if (args[index].EndsWith('\''))
+            {
+                currentArg = args[index].TrimEnd('\'');
+
+                if (currentArg.Contains(' '))
+                    currentArg = $"\"{currentArg}\""; // Wrap in double quotes if it contains spaces
+
+                valueList.Add(currentArg); // Remove trailing '
+
+                // This is the last part
+                break;
+            }
+            else
+            {
+                currentArg = args[index];
+            }
+
+            if (currentArg.Contains(' '))
+                currentArg = $"\"{currentArg}\""; // Wrap in double quotes if it contains spaces
+
+            valueList.Add(currentArg);
+
+            index++;
+        }
+
+        // Return as double-quoted string for System.CommandLine
+        return string.Join(" ", valueList);
+    }
 
     /// <summary>
     /// Cleans and normalizes string options by trimming whitespace and quotes.
