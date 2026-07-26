@@ -4,15 +4,15 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>TimeTracker</RootNamespace>
     <AssemblyName>timetracker</AssemblyName>
-    <Version>1.4.0</Version>
-    <Authors>bbarwich.ext@easyvista.com</Authors>
+    <Version>1.5.0</Version>
+    <Authors>b.barwich@hotmail.com</Authors>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <PublishAot>false</PublishAot>
 	<AcceptEula>wix7</AcceptEula>
   </PropertyGroup>
-	
+
   <ItemGroup>
     <PackageReference Include="System.CommandLine" Version="2.0.7" />
     <PackageReference Include="CsvHelper" Version="33.1.0" />
