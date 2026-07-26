@@ -108,7 +108,7 @@ public class Storage
 
         File.WriteAllText(_projectsConfigFile.FullName, json);
 
-        // Refresh FileInfo cache    
+        // Refresh FileInfo cache
         _projectsConfigFile.Refresh();
     }
 
@@ -188,7 +188,7 @@ public class Storage
     public void SaveTaskHistory(Task task)
     {
         var fileName = $"{task.Start:yyyyMMdd-HHmmss}_{task.Project}.trc";
-        var dirName = task.Start.ToString("yyyy/MM");
+        var dirName = task.Start.ToString($"yyyy{Path.DirectorySeparatorChar}MM");
         var dirPath = Path.Combine(_homeDir.FullName, dirName);
 
         Directory.CreateDirectory(dirPath);
@@ -230,34 +230,74 @@ public class Storage
         if (!_homeDir.Exists)
             return tasks;
 
-        foreach (var file in _homeDir.GetFiles("*.trc", SearchOption.AllDirectories).OrderBy(f => f.Name))
+        var searchDirectories = BuildSearchDirectories(from, to);
+
+        foreach (var search in searchDirectories)
         {
-            try
+            var directoryName = Path.Combine(_homeDir.FullName, search);
+
+            if (Directory.Exists(directoryName))
             {
-                var task = LoadTaskFromFile(file.FullName);
-                if (task == null)
-                    continue;
+                DirectoryInfo taskDirectory = new DirectoryInfo(directoryName);
 
-                // Filter by date range
-                if (from.HasValue && task.Start < from)
-                    continue;
+                foreach (var file in taskDirectory.GetFiles("*.trc", SearchOption.AllDirectories).OrderBy(f => f.Name))
+                {
+                    try
+                    {
+                        var task = LoadTaskFromFile(file.FullName);
 
-                if (to.HasValue && task.Start > to)
-                    continue;
+                        if (task == null)
+                            continue;
 
-                // Filter by project
-                if (!string.IsNullOrEmpty(project) && task.Project != project)
-                    continue;
+                        // Filter by date range
+                        if (from.HasValue && task.Start < from)
+                            continue;
 
-                tasks.Add(task);
-            }
-            catch
-            {
-                // Skip invalid entries
+                        if (to.HasValue && task.Start > to)
+                            continue;
+
+                        // Filter by project
+                        if (!string.IsNullOrEmpty(project) && task.Project != project)
+                            continue;
+
+                        tasks.Add(task);
+                    }
+                    catch
+                    {
+                        // Skip invalid entries
+                    }
+                }
             }
         }
 
         return tasks;
+    }
+
+    /// <summary>
+    /// Builds the list of directories to be searched for tasks from the given
+    /// time range.
+    /// </summary>
+    private List<String> BuildSearchDirectories(DateTime? from = null, DateTime? to = null)
+    {
+        var inputFrom = (from ?? DateTime.Today).Date; // take Today if missing
+        var inputTo = (to ?? DateTime.Today).Date;
+
+        if (inputTo < inputFrom) throw new ArgumentException("to must be >= from");
+
+        DateTime cursor = new DateTime(inputFrom.Year, inputFrom.Month, 1);
+        DateTime end = new DateTime(inputTo.Year, inputTo.Month, 1);
+        var directories = new List<String>();
+
+        directories.Add(cursor.ToString($"yyyy{Path.DirectorySeparatorChar}MM"));
+
+        while (cursor < end)
+        {
+            cursor = cursor.AddMonths(1);
+
+            directories.Add(cursor.ToString($"yyyy{Path.DirectorySeparatorChar}MM"));
+        }
+
+        return directories;
     }
 
     /// <summary>

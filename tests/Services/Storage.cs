@@ -28,6 +28,28 @@ public class StorageTests : IDisposable
             _testDir.Delete(recursive: true);
     }
 
+    #region Home Directory Tests
+
+    [Fact]
+    public void Constructor_CreatesHomeDirectoryIfNotExists()
+    {
+        var newDir = new DirectoryInfo(Path.Combine(Path.GetTempPath(), $"timetracker-new-{Guid.NewGuid()}"));
+        Assert.False(newDir.Exists);
+
+        var storage = new Storage(newDir);
+
+        Assert.True(newDir.Exists);
+        newDir.Delete(recursive: true);
+    }
+
+    [Fact]
+    public void HomeDirectory_ReturnsCorrectDirectory()
+    {
+        Assert.Equal(_testDir.FullName, _storage.HomeDirectory.FullName);
+    }
+
+    #endregion
+
     #region Global Config Tests
 
     [Fact]
@@ -291,21 +313,85 @@ public class StorageTests : IDisposable
         var task1 = new TimeTracker.Models.Task
         {
             Project = "Project1",
-            Start = new DateTime(2025, 1, 15, 10, 0, 0),
-            Description = "Task 1"
+            Description = "Task 1",
+            Start = DateTime.Now.AddMinutes(-36),
+            Stop = DateTime.Now.AddMinutes(-29)
         };
         var task2 = new TimeTracker.Models.Task
         {
             Project = "Project2",
-            Start = new DateTime(2025, 1, 15, 14, 0, 0),
-            Description = "Task 2"
+            Description = "Task 2.1",
+            Start = DateTime.Now.AddMinutes(-26),
+            Stop = DateTime.Now.AddMinutes(-23)
+        };
+        var task3 = new TimeTracker.Models.Task
+        {
+            Project = "Project2",
+            Description = "Task 2.2",
+            Start = DateTime.Now.AddMinutes(-16),
+            Stop = DateTime.Now.AddMinutes(-11),
         };
 
         _storage.SaveTaskHistory(task1);
         _storage.SaveTaskHistory(task2);
+        _storage.SaveTaskHistory(task3);
 
         var tasks = _storage.LoadTaskHistory();
 
+        Assert.Equal(3, tasks.Count);
+    }
+
+    [Fact]
+    public void LoadTaskHistory_MultipleDirectories()
+    {
+        DateTime lastYearStart = new DateTime(2024, 12, 31, 11, 23, 0);
+        DateTime nextYearStart = new DateTime(2025, 1, 17, 7, 21, 0);
+        DateTime nextMonthStart = new DateTime(2025, 2, 11, 13, 37, 0);
+        var task1 = new TimeTracker.Models.Task
+        {
+            Project = "TestProject",
+            Description = "Test Task - Last Year",
+            Tags = ["last year"],
+            Start = lastYearStart,
+            Stop = lastYearStart.AddMinutes(11)
+        };
+        var task2 = new TimeTracker.Models.Task
+        {
+            Project = "Project1",
+            Description = "Test Task - Next Year",
+            Tags = ["next year"],
+            Start = nextYearStart,
+            Stop = nextYearStart.AddMinutes(29)
+        };
+        var task3 = new TimeTracker.Models.Task
+        {
+            Project = "Project2",
+            Description = "Test Task - Next Month",
+            Tags = ["next year", "next month"],
+            Start = nextMonthStart,
+            Stop = nextMonthStart.AddMinutes(17)
+        };
+        var task4 = new TimeTracker.Models.Task
+        {
+            Project = "Project2",
+            Description = "Test Task - Next Month",
+            Tags = ["last year", "next month", "next day"],
+            Start = nextMonthStart.AddDays(1),
+            Stop = nextMonthStart.AddDays(1).AddMinutes(11),
+        };
+
+        _storage.SaveTaskHistory(task1);
+        _storage.SaveTaskHistory(task2);
+        _storage.SaveTaskHistory(task3);
+        _storage.SaveTaskHistory(task4);
+
+        var tasks = _storage.LoadTaskHistory(
+            from: new DateTime(2024, 12, 15),
+            to: new DateTime(2025, 2, 11)
+        );
+
+        // Assert
+        // Searches 3 directories but matching on the dates returns only 3 tasks
         Assert.Equal(2, tasks.Count);
     }
 
@@ -315,16 +401,25 @@ public class StorageTests : IDisposable
         var task1 = new TimeTracker.Models.Task
         {
             Project = "Project1",
-            Start = new DateTime(2025, 1, 15, 10, 0, 0)
+            Start = DateTime.Now.AddMinutes(-37),
+            Stop = DateTime.Now.AddMinutes(-31)
         };
         var task2 = new TimeTracker.Models.Task
         {
             Project = "Project2",
-            Start = new DateTime(2025, 1, 15, 14, 0, 0)
+            Start = DateTime.Now.AddMinutes(-27),
+            Stop = DateTime.Now.AddMinutes(-23),
+        };
+        var task3 = new TimeTracker.Models.Task
+        {
+            Project = "Project2",
+            Start = DateTime.Now.AddMinutes(-17),
+            Stop = DateTime.Now.AddMinutes(-11),
         };
 
         _storage.SaveTaskHistory(task1);
         _storage.SaveTaskHistory(task2);
+        _storage.SaveTaskHistory(task3);
 
         var tasks = _storage.LoadTaskHistory(project: "Project1");
 
@@ -364,42 +459,22 @@ public class StorageTests : IDisposable
         var validTask = new TimeTracker.Models.Task
         {
             Project = "ValidProject",
-            Start = new DateTime(2025, 1, 15, 10, 0, 0)
+            Start = DateTime.Now.AddMinutes(-11)
         };
         _storage.SaveTaskHistory(validTask);
 
         // Create an invalid .trc file
-        var historyDir = new DirectoryInfo(Path.Combine(_testDir.FullName, "2025/01"));
-        Directory.CreateDirectory(historyDir.FullName);
-        File.WriteAllText(Path.Combine(historyDir.FullName, "invalid.trc"), "{ invalid json }");
+        var taskDirName = Path.Combine(_testDir.FullName, DateTime.Today.Year.ToString(), DateTime.Today.Month.ToString());
+
+        Directory.CreateDirectory(taskDirName);
+
+        File.WriteAllText(Path.Combine(taskDirName, "invalid.trc"), "{ invalid json }");
 
         var tasks = _storage.LoadTaskHistory();
 
         // Should still load the valid task and skip the invalid one
         Assert.Single(tasks);
         Assert.Equal("ValidProject", tasks[0].Project);
-    }
-
-    #endregion
-
-    #region Home Directory Tests
-
-    [Fact]
-    public void Constructor_CreatesHomeDirectoryIfNotExists()
-    {
-        var newDir = new DirectoryInfo(Path.Combine(Path.GetTempPath(), $"timetracker-new-{Guid.NewGuid()}"));
-        Assert.False(newDir.Exists);
-
-        var storage = new Storage(newDir);
-
-        Assert.True(newDir.Exists);
-        newDir.Delete(recursive: true);
-    }
-
-    [Fact]
-    public void HomeDirectory_ReturnsCorrectDirectory()
-    {
-        Assert.Equal(_testDir.FullName, _storage.HomeDirectory.FullName);
     }
 
     #endregion
