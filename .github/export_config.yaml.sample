@@ -1,0 +1,5 @@
+---
+token: <github_pat_token>
+owner: ev-bodo
+repo: timetracker-dotnet
+output_file: github_issues.csv
