@@ -1,4 +1,5 @@
-[![Automated Testing](https://github.com/ev-bodo/timetracker-dotnet/actions/workflows/testing.yml/badge.svg)](https://github.com/ev-bodo/timetracker-dotnet/actions/workflows/testing.yml)
+[![Automated Testing](https://github.com/bodo-hugo-barwich/timetracker-dotnet/actions/workflows/testing.yml/badge.svg)](https://github.com/bodo-hugo-barwich/timetracker-dotnet/actions/workflows/testing.yml)
+[![Build and Release MSI](https://github.com/bodo-hugo-barwich/timetracker-dotnet/actions/workflows/build_release.yml/badge.svg)](https://github.com/bodo-hugo-barwich/timetracker-dotnet/actions/workflows/build_release.yml)
 
 # Time Tracker .NET 10 - Project Index
 
