@@ -4,6 +4,7 @@
 .project
 **/Properties/launchSettings.json
 **/*.csproj.user
+**/*.save
 
 # .NET compile artefacts
 bin
@@ -13,6 +14,11 @@ obj/*
 
 # Report Files
 *.csv
+
+# Local Configuation Files
+**/*.csproj.user
+**/launchSettings.json
+.github/*.yaml
 
 # Test Files
 .tracker.json
