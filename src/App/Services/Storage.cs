@@ -4,11 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+
 using TimeTracker.Models;
 
 namespace TimeTracker.Services;
 
-public class Storage
+public class Storage : IStorage
 {
     private readonly DirectoryInfo _homeDir;
     private readonly FileInfo _globalConfigFile;
@@ -68,6 +69,7 @@ public class Storage
                 return new TrackerConfig();
 
             var json = File.ReadAllText(_globalConfigFile.FullName);
+
             return JsonSerializer.Deserialize<TrackerConfig>(json) ?? new TrackerConfig();
         }
         catch (Exception ex)
@@ -81,6 +83,7 @@ public class Storage
     public void SaveGlobalConfig(TrackerConfig config)
     {
         var json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
+
         File.WriteAllText(_globalConfigFile.FullName, json);
     }
 
@@ -92,6 +95,7 @@ public class Storage
                 return new Dictionary<string, string>();
 
             var json = File.ReadAllText(_projectsConfigFile.FullName);
+
             return JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new Dictionary<string, string>();
         }
         catch (Exception ex)
@@ -112,12 +116,74 @@ public class Storage
         _projectsConfigFile.Refresh();
     }
 
+    public string SaveProjectConfig(ref Project projectConfig)
+    {
+        var cwd = Directory.GetCurrentDirectory();
+
+        if (string.IsNullOrEmpty(projectConfig.Name))
+            projectConfig.Name = new DirectoryInfo(cwd).Name;
+
+        // Create .tracker.json in current directory
+        var json = JsonSerializer.Serialize(projectConfig, new JsonSerializerOptions { WriteIndented = true });
+
+        projectConfig.FullPath = Path.Combine(cwd, IStorage.PROJECT_CONFIG_FILENAME);
+
+        File.WriteAllText(projectConfig.FullPath, json);
+
+        return projectConfig.FullPath;
+    }
+
+    /// <summary>
+    /// Builds a Project instance from a given project file path
+    /// </summary>
+	public Project? LoadProjectConfig(string fullPath)
+    {
+        Project? foundProject = null;
+
+        if (Path.Exists(fullPath))
+        {
+            var json = File.ReadAllText(fullPath);
+
+            foundProject = JsonSerializer.Deserialize<Project>(json);
+        }
+
+        return foundProject;
+    }
+
+    /// <summary>
+    /// Find the current project by looking for .tracker.json in current or parent directories
+    /// </summary>
+    public Project? FindDirectoryProject(string? currentDirectory = null)
+    {
+        currentDirectory ??= Directory.GetCurrentDirectory();
+
+        var directoryParts = currentDirectory.Split(Path.DirectorySeparatorChar);
+        Project? foundProject = null;
+
+        for (int idxDir = directoryParts.Length - 1; foundProject == null && idxDir >= 0; idxDir--)
+        {
+            var projectFile = Path.Combine(string.Join(Path.DirectorySeparatorChar, directoryParts.AsSpan(0, idxDir + 1)), IStorage.PROJECT_CONFIG_FILENAME);
+
+            if (Path.Exists(projectFile))
+            {
+                var json = File.ReadAllText(projectFile);
+
+                foundProject = JsonSerializer.Deserialize<Project>(json);
+
+                foundProject?.FullPath = projectFile;
+            }
+        }
+
+        return foundProject;
+    }
+
     /// <summary>
     /// Save current task - store absolute path to task file
     /// </summary>
     public void SaveCurrentTask(Task task)
     {
         var absPath = GetAbsoluteTaskPath(task);
+
         File.WriteAllText(_currentTaskFile.FullName, absPath);
     }
 
@@ -150,6 +216,7 @@ public class Storage
     public void SavePreviousTask(Task task)
     {
         var absPath = GetAbsoluteTaskPath(task);
+
         File.WriteAllText(_previousTaskFile.FullName, absPath);
     }
 
@@ -164,6 +231,7 @@ public class Storage
                 return null;
 
             var absPath = File.ReadAllText(_previousTaskFile.FullName).Trim();
+
             if (string.IsNullOrEmpty(absPath))
                 return null;
 
@@ -187,13 +255,10 @@ public class Storage
     /// </summary>
     public void SaveTaskHistory(Task task)
     {
-        var fileName = $"{task.Start:yyyyMMdd-HHmmss}_{task.Project}.trc";
-        var dirName = task.Start.ToString($"yyyy{Path.DirectorySeparatorChar}MM");
-        var dirPath = Path.Combine(_homeDir.FullName, dirName);
+        var filePath = Path.Combine(_homeDir.FullName, task.RelativePath);
+        var dirPath = Path.GetDirectoryName(filePath);
 
-        Directory.CreateDirectory(dirPath);
-
-        var filePath = Path.Combine(dirPath, fileName);
+        Directory.CreateDirectory(dirPath!);
 
         // Convert to Perl-compatible format
         var perlTask = new PerlTaskFormat
@@ -288,13 +353,13 @@ public class Storage
         DateTime end = new DateTime(inputTo.Year, inputTo.Month, 1);
         var directories = new List<String>();
 
-        directories.Add(cursor.ToString($"yyyy{Path.DirectorySeparatorChar}MM"));
+        directories.Add(Path.Combine(cursor.Year.ToString("D4"), cursor.Month.ToString("D2")));
 
         while (cursor < end)
         {
             cursor = cursor.AddMonths(1);
 
-            directories.Add(cursor.ToString($"yyyy{Path.DirectorySeparatorChar}MM"));
+            directories.Add(Path.Combine(cursor.Year.ToString("D4"), cursor.Month.ToString("D2")));
         }
 
         return directories;
@@ -316,7 +381,7 @@ public class Storage
             if (perlTask == null)
                 return null;
 
-            return ConvertFromPerlFormat(perlTask);
+            return perlTask.ToTask();
         }
         catch (Exception ex)
         {
@@ -350,39 +415,6 @@ public class Storage
     /// </summary>
     private string GetAbsoluteTaskPath(Task task)
     {
-        var fileName = $"{task.Start:yyyyMMdd-HHmmss}_{task.Project}.trc";
-        var dirName = task.Start.ToString("yyyy/MM");
-        var dirPath = Path.Combine(_homeDir.FullName, dirName);
-        var filePath = Path.Combine(dirPath, fileName);
-
-        return filePath;
-    }
-
-    /// <summary>
-    /// Get the relative task path in Perl-compatible format
-    /// Uses Unix-style paths: YYYY/MM/YYYYMMDD-HHMMSS_PROJECTNAME.trc
-    /// </summary>
-    private string GetRelativeTaskPath(Task task)
-    {
-        var fileName = $"{task.Start:yyyyMMdd-HHmmss}_{task.Project}.trc";
-        var dirName = task.Start.ToString("yyyy/MM");
-
-        // Always use forward slashes for consistency with Perl version
-        return $"{dirName}/{fileName}";
-    }
-
-    /// <summary>
-    /// Convert from Perl format to Task model
-    /// </summary>
-    private Task ConvertFromPerlFormat(PerlTaskFormat perlTask)
-    {
-        return new Task
-        {
-            Project = perlTask.project,
-            Start = DateTime.Parse(perlTask.start),
-            Stop = !string.IsNullOrEmpty(perlTask.stop) ? DateTime.Parse(perlTask.stop) : null,
-            Tags = perlTask.tags ?? new List<string>(),
-            Description = perlTask.description
-        };
+        return Path.Combine(_homeDir.FullName, task.RelativePath);
     }
 }

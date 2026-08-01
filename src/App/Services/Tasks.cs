@@ -1,73 +1,81 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
+
 using TimeTracker.Models;
 
 namespace TimeTracker.Services;
 
 public class Tasks
 {
-    private readonly Storage _storage;
+    private readonly IStorage _storage;
     private readonly Projects _projectService;
 
-    public Tasks(Storage storage, Projects projectService)
+    public Tasks(IStorage storage, Projects projectService)
     {
         _storage = storage;
         _projectService = projectService;
     }
 
-    public void StartTask(string? project, List<string>? tags = null, string? description = null, DateTime? at = null)
+    public void StartTask(string? projectName, List<string>? tags = null, string? description = null, DateTime? at = null)
     {
-        // Stop any running task first
-        StopCurrentTask(at ?? DateTime.Now);
+        // Check for running task first
+        var currentTask = _storage.LoadCurrentTask();
+
+        if (currentTask != null)
+            // Stop any running task first
+            StopCurrentTask(at ?? DateTime.Now);
 
         // Check given project for validity
-        if (!string.IsNullOrEmpty(project))
-        {
-            var projects = _storage.LoadProjectsConfig();
+        var projectInfo = _projectService.GetProjectByName(projectName);
 
-            if (projects == null || !projects.ContainsKey(project))
+        if (projectInfo == null)
+        {
+            if (string.IsNullOrEmpty(projectName))
             {
-                throw new InvalidOperationException($"Project '{project}': Project does not exist!\n" +
+                throw new InvalidOperationException(
+                    "No project found in current directory.\n" +
+                    "Run 'tracker init' in your project directory first, or use 'tracker start --project <name>'");
+            }
+            else
+            {
+                throw new InvalidOperationException($"Project '{projectName}': Project does not exist or is not registered!\n" +
                     $"Run 'tracker init' in your project directory first.");
             }
         }
-
-        // Auto-detect project from current directory
-        if (string.IsNullOrEmpty(project))
+        else
         {
-            project = Projects.GetDirectoryProjectName();
-        }
+            if (string.IsNullOrEmpty(projectName))
+                projectName = projectInfo.Name;
 
-        if (string.IsNullOrEmpty(project))
-        {
-            throw new InvalidOperationException(
-                "No project found in current directory.\n" +
-                "Run 'tracker init' in your project directory first, or use 'tracker start --project <name>'");
         }
 
         var startTime = at ?? DateTime.Now;
+
+        Console.WriteLine($"startTime: '{startTime.ToString("yyyy-MM-dd HH:mm")}'");
+
         var task = new Task
         {
-            Project = project,
+            Project = projectName,
             Start = startTime,
             Tags = tags ?? new List<string>(),
             Description = description
         };
 
+        Console.WriteLine($"Task.Start: '{task.Start.ToString("yyyy-MM-dd HH:mm")}'");
+
         // Save task file and current reference
         _storage.SaveTaskHistory(task);
         _storage.SaveCurrentTask(task);
+
         Console.WriteLine($"Started working on {task.GetDisplayName()} at {FormatTime(startTime)}");
     }
 
     public void StopCurrentTask(DateTime? at = null)
     {
         var currentTask = _storage.LoadCurrentTask();
+
         if (currentTask == null)
-        {
-            return;
-        }
+            throw new InvalidOperationException("No current task to stop");
 
         var stopTime = at ?? DateTime.Now;
 
@@ -77,9 +85,11 @@ public class Tasks
             Console.WriteLine("This makes no sense.");
 
             var whatYouMeant = currentTask.Start.AddDays(1);
+
             for (int i = 0; i < 5; i++)
             {
                 whatYouMeant = whatYouMeant.AddDays(1);
+
                 if (whatYouMeant > currentTask.Start)
                     break;
             }
@@ -92,10 +102,12 @@ public class Tasks
             {
                 Console.WriteLine("Maybe it helps if you use the long format to specify the stop time ('2012-01-10 00:15')?");
             }
+
             throw new InvalidOperationException("Invalid stop time");
         }
 
         currentTask.Stop = stopTime;
+
         var duration = currentTask.Duration;
 
         // Save to history
@@ -120,16 +132,19 @@ public class Tasks
         if (current != null)
         {
             var elapsed = DateTime.Now - current.Start;
+
             Console.WriteLine($"Working {FormatDuration(elapsed)} on {current.GetDisplayName()}");
             Console.WriteLine($"Started at {FormatDateTime(current.Start)}");
         }
         else
         {
             var prev = _storage.LoadPreviousTask();
+
             if (prev != null)
             {
                 Console.WriteLine("Currently not working on anything, but the last thing you worked on was:");
                 Console.WriteLine(prev.GetDisplayName());
+
                 if (prev.Duration.HasValue && prev.Stop.HasValue)
                 {
                     Console.WriteLine($"Worked {FormatDuration(prev.Duration.Value)} from {FormatDateTime(prev.Start)} till {FormatDateTime(prev.Stop.Value)}");
@@ -137,7 +152,7 @@ public class Tasks
             }
             else
             {
-                Console.WriteLine("Currently not working on anything, and I have no idea what you worked on earlier...");
+                Console.WriteLine("Currently not working on anything, and I have no idea what you worked on earlier ...");
             }
         }
     }
@@ -145,12 +160,14 @@ public class Tasks
     public void AppendTask(string? project, List<string>? tags = null, string? description = null, DateTime? at = null)
     {
         var current = _storage.LoadCurrentTask();
+
         if (current != null)
         {
             throw new InvalidOperationException($"Cannot 'append', you're actually already working on: {current.GetDisplayName()}");
         }
 
         var previous = _storage.LoadPreviousTask();
+
         if (previous == null || !previous.Stop.HasValue)
         {
             throw new InvalidOperationException("Currently not working on anything and I have no idea what you've been doing.");
@@ -174,6 +191,7 @@ public class Tasks
     public void ContinueLastTask(List<string>? tags = null, string? description = null, DateTime? at = null)
     {
         var previous = _storage.LoadPreviousTask();
+
         if (previous == null)
         {
             throw new InvalidOperationException("No previous task to continue");

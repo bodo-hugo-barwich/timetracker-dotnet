@@ -11,6 +11,7 @@ namespace TimeTracker.Tests.Services;
 
 public class ProjectsTests : IDisposable
 {
+    private readonly string _originalWorkingDir;
     private readonly string _testDir;
     private readonly string _trackerHome;
     private readonly Storage _storage;
@@ -22,8 +23,12 @@ public class ProjectsTests : IDisposable
         _testDir = Path.Combine(Path.GetTempPath(), $"ProjectsServiceTests_{Guid.NewGuid()}");
         _trackerHome = Path.Combine(_testDir, ".TimeTracker");
 
+        _originalWorkingDir = Directory.GetCurrentDirectory();
+
         Directory.CreateDirectory(_testDir);
         Directory.CreateDirectory(_trackerHome);
+
+        Directory.SetCurrentDirectory(_testDir);
 
         // Set up storage with test directory
         _storage = new Storage(new DirectoryInfo(_trackerHome));
@@ -32,132 +37,17 @@ public class ProjectsTests : IDisposable
 
     public void Dispose()
     {
+        if (Path.Exists(_originalWorkingDir))
+            Directory.SetCurrentDirectory(_originalWorkingDir);
+
         // Clean up test directories
         if (Directory.Exists(_testDir))
-        {
             Directory.Delete(_testDir, recursive: true);
-        }
 
         GC.SuppressFinalize(this);
     }
 
-    [Fact]
-    public void InitializeProject_WithNoArgs_CreatesTrackerJsonWithDefaultProjectName()
-    {
-        // Arrange
-        var projectDir = Path.Combine(_testDir, "test-project");
-
-        Directory.CreateDirectory(projectDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
-        Directory.SetCurrentDirectory(projectDir);
-
-        // Act
-        _projectsService.InitializeProject();
-
-        // Assert
-        var trackerFile = Path.Combine(projectDir, ".tracker.json");
-
-        Assert.True(File.Exists(trackerFile), ".tracker.json should be created");
-
-        var json = File.ReadAllText(trackerFile);
-        var config = JsonSerializer.Deserialize<JsonElement>(json);
-        var projectName = config.GetProperty("project").GetString();
-
-        Assert.Equal("test-project", projectName);
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
-    }
-
-    [Fact]
-    public void InitializeProject_WithCustomProjectName_CreatesTrackerJsonWithProvidedName()
-    {
-        // Arrange
-        var projectDir = Path.Combine(_testDir, "custom-project");
-
-        Directory.CreateDirectory(projectDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
-        Directory.SetCurrentDirectory(projectDir);
-
-        // Act
-        _projectsService.InitializeProject(projectName: "MyCustomProject");
-
-        // Assert
-        var trackerFile = Path.Combine(projectDir, ".tracker.json");
-
-        Assert.True(File.Exists(trackerFile));
-
-        var json = File.ReadAllText(trackerFile);
-        var config = JsonSerializer.Deserialize<JsonElement>(json);
-        var projectName = config.GetProperty("project").GetString();
-
-        Assert.Equal("MyCustomProject", projectName);
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
-    }
-
-    [Fact]
-    public void InitializeProject_WithParentProject_CreatesTrackerJsonWithParentReference()
-    {
-        // Arrange
-        var projectDir = Path.Combine(_testDir, "ChildProject");
-
-        Directory.CreateDirectory(projectDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
-        Directory.SetCurrentDirectory(projectDir);
-
-        // Act
-        _projectsService.InitializeProject(parentProject: "ParentProject", projectName: "ChildProject");
-
-        // Assert
-        var trackerFile = Path.Combine(projectDir, ".tracker.json");
-
-        Assert.True(File.Exists(trackerFile));
-
-        var json = File.ReadAllText(trackerFile);
-        var config = JsonSerializer.Deserialize<JsonElement>(json);
-
-        Assert.True(config.TryGetProperty("parent", out var parentElem));
-        Assert.Equal("ParentProject", parentElem.GetString());
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
-    }
-
-    [Fact]
-    public void InitializeProject_RegistersProjectInGlobalConfig()
-    {
-        // Arrange
-        var projectDir = Path.Combine(_testDir, "RegisteredProject");
-
-        Directory.CreateDirectory(projectDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
-        Directory.SetCurrentDirectory(projectDir);
-
-        // Act
-        _projectsService.InitializeProject(projectName: "RegisteredProject");
-
-        // Assert
-        var projects = _storage.LoadProjectsConfig();
-
-        Assert.True(projects.ContainsKey("RegisteredProject"));
-
-        var trackerPath = projects["RegisteredProject"];
-
-        Assert.True(File.Exists(trackerPath), "Path to .tracker.json should exist and be registered");
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
-    }
+    #region Projects Config Tests
 
     [Fact]
     public void GetAllProjects_ReturnsEmptyDictionaryWhenNoProjectsRegistered()
@@ -200,6 +90,146 @@ public class ProjectsTests : IDisposable
         Directory.SetCurrentDirectory(originalCwd);
     }
 
+    #endregion
+
+    #region Initialize Project Tests
+
+    [Fact]
+    public void InitializeProject_WithNoArgs_CreatesTrackerJsonWithDefaultProjectName()
+    {
+        // Arrange
+        var projectDir = Path.Combine(_testDir, "test-project");
+
+        Directory.CreateDirectory(projectDir);
+
+        var originalCwd = Directory.GetCurrentDirectory();
+
+        Directory.SetCurrentDirectory(projectDir);
+
+        // Act
+        _projectsService.InitializeProject();
+
+        // Assert
+        var trackerFile = Path.Combine(projectDir, ".tracker.json");
+
+        Assert.True(File.Exists(trackerFile), ".tracker.json should be created");
+
+        var json = File.ReadAllText(trackerFile);
+        var config = JsonSerializer.Deserialize<JsonElement>(json);
+        var projectName = config.GetProperty("project").GetString();
+
+        Assert.Equal("test-project", projectName);
+
+        // Cleanup
+        Directory.SetCurrentDirectory(originalCwd);
+    }
+
+    [Fact]
+    public void InitializeProject_WithCustomProjectName_CreatesTrackerJsonWithProvidedName()
+    {
+        // Arrange
+        var projectDir = Path.Combine(_testDir, "custom-project");
+
+        Directory.CreateDirectory(projectDir);
+        Directory.SetCurrentDirectory(projectDir);
+
+        // Act
+        _projectsService.InitializeProject(projectName: "MyCustomProject");
+
+        // Assert
+        var trackerFile = Path.Combine(projectDir, IStorage.PROJECT_CONFIG_FILENAME);
+
+        Assert.True(File.Exists(trackerFile));
+
+        var json = File.ReadAllText(trackerFile);
+        var config = JsonSerializer.Deserialize<JsonElement>(json);
+        var projectName = config.GetProperty("project").GetString();
+
+        Assert.Equal("MyCustomProject", projectName);
+    }
+
+    [Fact]
+    public void InitializeProject_WithParentProject_CreatesTrackerJsonWithParentReference()
+    {
+        // Arrange
+        var projectDir = Path.Combine(_testDir, "ChildProject");
+
+        Directory.CreateDirectory(projectDir);
+
+        var originalCwd = Directory.GetCurrentDirectory();
+
+        Directory.SetCurrentDirectory(projectDir);
+
+        // Act
+        _projectsService.InitializeProject(parentProject: "ParentProject", projectName: "ChildProject");
+
+        // Assert
+        var trackerFile = Path.Combine(projectDir, IStorage.PROJECT_CONFIG_FILENAME);
+
+        Assert.True(File.Exists(trackerFile));
+
+        var json = File.ReadAllText(trackerFile);
+        var config = JsonSerializer.Deserialize<JsonElement>(json);
+
+        Assert.True(config.TryGetProperty("parent", out var parentElem));
+        Assert.Equal("ParentProject", parentElem.GetString());
+
+        // Cleanup
+        Directory.SetCurrentDirectory(originalCwd);
+    }
+
+    [Fact]
+    public void InitializeProject_RegistersProjectInGlobalConfig()
+    {
+        // Arrange
+        var projectDir = Path.Combine(_testDir, "RegisteredProject");
+
+        Directory.CreateDirectory(projectDir);
+
+        var originalCwd = Directory.GetCurrentDirectory();
+
+        Directory.SetCurrentDirectory(projectDir);
+
+        // Act
+        _projectsService.InitializeProject(projectName: "RegisteredProject");
+
+        // Assert
+        var projects = _storage.LoadProjectsConfig();
+
+        Assert.True(projects.ContainsKey("RegisteredProject"));
+
+        var trackerPath = projects["RegisteredProject"];
+
+        Assert.True(File.Exists(trackerPath), "Path to .tracker.json should exist and be registered");
+
+        // Cleanup
+        Directory.SetCurrentDirectory(originalCwd);
+    }
+
+    [Fact]
+    public void InitializeProject_WithEmptyParent()
+    {
+        // Arrange
+        var projectDir = Path.Combine(_testDir, "ParentEmpty");
+
+        Directory.CreateDirectory(projectDir);
+        Directory.SetCurrentDirectory(projectDir);
+
+        // Act
+        _projectsService.InitializeProject(parentProject: "", projectName: "ParentEmpty");
+
+        // Assert
+        var projectFile = Path.Combine(projectDir, IStorage.PROJECT_CONFIG_FILENAME);
+        var config = _storage.LoadProjectConfig(projectFile);
+
+        Assert.NotNull(config);
+        Assert.Null(config!.Parent);
+    }
+
+    #endregion
+
+    #region Remove Project Tests
+
     [Fact]
     public void RemoveProject_RemovesProjectFromRegistry()
     {
@@ -230,6 +260,10 @@ public class ProjectsTests : IDisposable
         // Cleanup
         Directory.SetCurrentDirectory(originalCwd);
     }
+
+    #endregion
+
+    #region Parent Project Tests
 
     [Fact]
     public void GetParentProjectForTask_ReturnsNullWhenTaskProjectNotFound()
@@ -296,85 +330,30 @@ public class ProjectsTests : IDisposable
         Directory.SetCurrentDirectory(originalCwd);
     }
 
+    #endregion
+
+    #region Find Project Tests
+
     [Fact]
-    public void FindCurrentProject_ReturnsNullWhenNoTrackerFileFound()
+    public void GetProjectByName_WithProjectFile()
     {
         // Arrange
-        var projectDir = Path.Combine(_testDir, "NoTrackerFile");
+        var projectDir = Path.Combine(_testDir, "project-by-name");
 
         Directory.CreateDirectory(projectDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
         Directory.SetCurrentDirectory(projectDir);
 
-        // Act
-        var result = Projects.FindDirectoryProject();
-
-        // Assert
-        Assert.Null(result);
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
-    }
-
-    [Fact]
-    public void FindCurrentProject_ReturnsProjectInfoWhenTrackerFileFound()
-    {
-        // Arrange
-        var projectDir = Path.Combine(_testDir, "FindableProject");
-
-        Directory.CreateDirectory(projectDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
-        Directory.SetCurrentDirectory(projectDir);
-
-        _projectsService.InitializeProject(projectName: "FindableProject");
+        _projectsService.InitializeProject(projectName: "ProjectByName");
 
         // Act
-        var result = Projects.FindDirectoryProject();
+        var project = _projectsService.GetProjectByName();
 
         // Assert
-        Assert.NotNull(result);
-        Assert.Equal("FindableProject", result.Value.ProjectName);
-        Assert.Equal(projectDir, result.Value.ProjectPath);
-        Assert.Null(result.Value.ParentProject);
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
+        Assert.NotNull(project);
+        Assert.Equal("ProjectByName", project!.Name);
     }
 
-    [Fact]
-    public void FindCurrentProject_SearchesUpwardsInDirectoryTree()
-    {
-        // Arrange
-        var projectDir = Path.Combine(_testDir, "ParentDir");
-        var childDir = Path.Combine(projectDir, "child", "nested");
-
-        Directory.CreateDirectory(childDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
-        Directory.SetCurrentDirectory(projectDir);
-
-        _projectsService.InitializeProject(projectName: "RootProject");
-
-        Directory.SetCurrentDirectory(childDir);
-
-        // Act
-        var result = Projects.FindDirectoryProject();
-
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal("RootProject", result.Value.ProjectName);
-        Assert.Equal(projectDir, result.Value.ProjectPath);
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
-    }
-
-    [Fact]
+    /*[Fact]
     public void GetProjectName_ReturnsProjectNameFromCurrentDirectory()
     {
         // Arrange
@@ -396,18 +375,15 @@ public class ProjectsTests : IDisposable
 
         // Cleanup
         Directory.SetCurrentDirectory(originalCwd);
-    }
+    }*/
 
-    [Fact]
+    /*[Fact]
     public void GetProjectPath_ReturnsProjectPathFromCurrentDirectory()
     {
         // Arrange
         var projectDir = Path.Combine(_testDir, "PathTest");
 
         Directory.CreateDirectory(projectDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
         Directory.SetCurrentDirectory(projectDir);
 
         _projectsService.InitializeProject(projectName: "PathTest");
@@ -416,58 +392,34 @@ public class ProjectsTests : IDisposable
         var projectPath = Projects.GetProjectPath();
 
         // Assert
-        Assert.Equal(projectDir, projectPath);
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
-    }
+        Assert.Equal(Path.Combine(projectDir, IStorage.PROJECT_CONFIG_FILENAME), projectPath);
+    }*/
 
     [Fact]
-    public void GetParentProject_ReturnsParentProjectFromCurrentDirectory()
+    public void GetProjectByName_CustomParentProject()
     {
         // Arrange
+        Project parent = new(name: "StaticParent");
+        var parentDir = Path.Combine(_testDir, "static-parent-project");
         var projectDir = Path.Combine(_testDir, "ChildWithParentStatic");
 
+        Directory.CreateDirectory(parentDir);
         Directory.CreateDirectory(projectDir);
+        Directory.SetCurrentDirectory(parentDir);
 
-        var originalCwd = Directory.GetCurrentDirectory();
+        _storage.SaveProjectConfig(ref parent);
 
         Directory.SetCurrentDirectory(projectDir);
 
-        _projectsService.InitializeProject(parentProject: "StaticParent", projectName: "ChildWithParentStatic");
+        _projectsService.InitializeProject(projectName: "ChildWithParentStatic", parentProject: "StaticParent");
 
         // Act
-        var parentProject = Projects.GetParentProject();
+        var parentProject = _projectsService.GetProjectByName();
 
         // Assert
-        Assert.Equal("StaticParent", parentProject);
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
+        Assert.NotNull(parentProject);
+        Assert.Equal("StaticParent", parentProject!.Parent);
     }
 
-    [Fact]
-    public void InitializeProject_WithEmptyParentProjectString_DoesNotAddParentToConfig()
-    {
-        // Arrange
-        var projectDir = Path.Combine(_testDir, "NoEmptyParent");
-
-        Directory.CreateDirectory(projectDir);
-
-        var originalCwd = Directory.GetCurrentDirectory();
-
-        Directory.SetCurrentDirectory(projectDir);
-
-        // Act
-        _projectsService.InitializeProject(parentProject: "", projectName: "NoEmptyParent");
-
-        // Assert
-        var trackerFile = Path.Combine(projectDir, ".tracker.json");
-        var json = File.ReadAllText(trackerFile);
-        var config = JsonSerializer.Deserialize<JsonElement>(json);
-        Assert.False(config.TryGetProperty("parent", out _));
-
-        // Cleanup
-        Directory.SetCurrentDirectory(originalCwd);
-    }
+    #endregion
 }

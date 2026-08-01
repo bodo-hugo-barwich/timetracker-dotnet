@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
@@ -6,6 +7,8 @@ namespace TimeTracker.Models;
 
 public class Task
 {
+    private string _relativePath = string.Empty;
+
     public required string Project { get; set; }
     public required DateTime Start { get; set; }
     public DateTime? Stop { get; set; }
@@ -16,13 +19,33 @@ public class Task
 
     public bool IsRunning => !Stop.HasValue;
 
+    /// <summary>
+    /// Get the relative path of the task file in Perl-compatible format
+    /// Uses Unix-style paths: YYYY/MM/YYYYMMDD-HHMMSS_PROJECTNAME.trc
+    /// </summary>
+    public string RelativePath
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(_relativePath))
+            {
+                _relativePath = Path.Combine(Start.Year.ToString("D4"), Start.Month.ToString("D2")
+                , $"{Start:yyyyMMdd-HHmmss}_{Project}.trc");
+            }
+
+            return _relativePath;
+        }
+    }
+
     public string GetDisplayName()
     {
         var display = Project;
+
         if (Tags.Count > 0)
         {
             display += " [" + string.Join(", ", Tags) + "]";
         }
+
         return display;
     }
 }
@@ -59,4 +82,19 @@ public class PerlTaskFormat
 
     [JsonPropertyName("user")]
     public string? user { get; set; }
+
+    /// <summary>
+    /// Convert from Perl format to Task model
+    /// </summary>
+    public Task ToTask()
+    {
+        return new Task
+        {
+            Project = project,
+            Start = DateTime.Parse(start),
+            Stop = !string.IsNullOrEmpty(stop) ? DateTime.Parse(stop) : null,
+            Tags = tags ?? new List<string>(),
+            Description = description
+        };
+    }
 }
