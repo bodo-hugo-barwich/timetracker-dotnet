@@ -185,6 +185,8 @@ public class Storage : IStorage
         var absPath = GetAbsoluteTaskPath(task);
 
         File.WriteAllText(_currentTaskFile.FullName, absPath);
+
+        _currentTaskFile.Refresh();
     }
 
     /// <summary>
@@ -218,6 +220,8 @@ public class Storage : IStorage
         var absPath = GetAbsoluteTaskPath(task);
 
         File.WriteAllText(_previousTaskFile.FullName, absPath);
+
+        _previousTaskFile.Refresh();
     }
 
     /// <summary>

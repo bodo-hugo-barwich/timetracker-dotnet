@@ -51,8 +51,6 @@ public class Tasks
 
         var startTime = at ?? DateTime.Now;
 
-        Console.WriteLine($"startTime: '{startTime.ToString("yyyy-MM-dd HH:mm")}'");
-
         var task = new Task
         {
             Project = projectName,
@@ -60,8 +58,6 @@ public class Tasks
             Tags = tags ?? new List<string>(),
             Description = description
         };
-
-        Console.WriteLine($"Task.Start: '{task.Start.ToString("yyyy-MM-dd HH:mm")}'");
 
         // Save task file and current reference
         _storage.SaveTaskHistory(task);
@@ -184,7 +180,9 @@ public class Tasks
             Description = description
         };
 
+        _storage.SaveTaskHistory(task);
         _storage.SaveCurrentTask(task);
+
         Console.WriteLine($"Started working on {task.GetDisplayName()} at {FormatTime(startTime)}");
     }
 
@@ -211,6 +209,7 @@ public class Tasks
 
         _storage.SaveTaskHistory(task);
         _storage.SaveCurrentTask(task);
+
         Console.WriteLine($"Continued working on {task.GetDisplayName()} at {FormatTime(startTime)}");
     }
 

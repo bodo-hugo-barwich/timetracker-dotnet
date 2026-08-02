@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using CsvHelper;
+
 using TimeTracker.Models;
 using TimeTracker.Services;
 
@@ -107,8 +108,6 @@ public class CommandFactory
 
         command.SetAction(parseResult =>
         {
-            Console.WriteLine("start cmd go ...");
-
             var project = parseResult.GetValue(projectOption);
             var tags = parseResult.GetValue(tagsOption);
             var description = parseResult.GetValue(descriptionOption);
@@ -157,8 +156,6 @@ public class CommandFactory
 
         command.SetAction(parseResult =>
         {
-            Console.WriteLine("stop cmd go ...");
-
             var at = parseResult.GetValue(atOption);
 
             try
@@ -292,8 +289,6 @@ public class CommandFactory
 
         command.SetAction(parseResult =>
         {
-            Console.WriteLine("continue cmd go ...");
-
             var tags = parseResult.GetValue(tagsOption);
             var description = parseResult.GetValue(descriptionOption);
             var at = parseResult.GetValue(atOption);
@@ -747,8 +742,8 @@ public class CommandFactory
                     {
                         var duration = task.Duration ?? TimeSpan.Zero;
                         var durationStr = FormatDuration(duration);
-                        var startStr = task.Start.ToString("dd.MM.yyyy HH:mm:ss");
-                        var stopStr = task.Stop?.ToString("dd.MM.yyyy HH:mm:ss") ?? "";
+                        var startStr = task.Start.ToString("yyyy-MM-dd HH:mm:ss");
+                        var stopStr = task.Stop?.ToString("yyyy-MM-dd HH:mm:ss") ?? "";
                         var tagsStr = task.Tags != null && task.Tags.Count > 0
                             ? string.Join(", ", task.Tags)
                             : "";

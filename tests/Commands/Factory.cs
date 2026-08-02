@@ -266,6 +266,9 @@ public class FactoryTests : IDisposable
         _storage.SaveTaskHistory(finishedTask);
         _storage.SavePreviousTask(finishedTask);
 
+        Console.SetOut(_consoleOutput);
+        Console.SetError(_consoleError);
+
         var exitCode = command.Parse(cmdArgs).Invoke();
 
         Console.SetOut(_originalStdOut);
@@ -289,30 +292,80 @@ public class FactoryTests : IDisposable
         }
     }
 
-    /*
-        [Fact]
-        public void Report_ThisWeek_CalculatesCorrectDateRange()
+    [Fact]
+    public void Report_ThisWeek()
+    {
+        var command = BuildCommandFactory();
+        string[] cmdArgs = ["report", "--this", "week"];
+        var directoryProject = new Project(name: "ReportProject");
+        var differentProject = new Project(name: "DifferentProject");
+
+        var dayOfWeek = (int)DateTime.Now.DayOfWeek;
+        var daysToMonday = dayOfWeek == 0 ? 6 : dayOfWeek - 1;
+        var startWeekTime = DateTime.Now.Date.AddDays(-daysToMonday);
+        var endWeekTime = startWeekTime.AddDays(7).AddSeconds(-1);
+        var lastWeekTime = startWeekTime.AddDays(-1).AddHours(-8).AddMinutes(-21);
+
+        var lastWeekTask = new Models.Task
         {
-            // Verify the report command loads tasks with the expected date range
-            _storage
-                .Setup(s => s.LoadTaskHistory(
-                    It.IsAny<DateTime?>(),
-                    It.IsAny<DateTime?>(),
-                    It.IsAny<string?>()))
-                .Returns(new List<TaskModel>());
+            Project = directoryProject.Name,
+            Start = lastWeekTime,
+            Stop = lastWeekTime.AddMinutes(17),
+            Tags = new List<string> { "last", "week" },
+            Description = "This task has taken place last week"
+        };
+        var thisWeekTask1 = new Models.Task
+        {
+            Project = differentProject.Name,
+            Start = startWeekTime.AddHours(2),
+            Stop = startWeekTime.AddHours(2).AddMinutes(21),
+            Tags = new List<string> { "this", "week", "first" },
+            Description = "This task was the first this week"
+        };
+        var thisWeekTask2 = new Models.Task
+        {
+            Project = directoryProject.Name,
+            Start = startWeekTime.AddHours(5),
+            Stop = startWeekTime.AddHours(5).AddMinutes(11),
+            Tags = new List<string> { "this", "week", "second" },
+            Description = "This task was the second this week"
+        };
 
-            var parser = BuildParser();
+        _storage.CurrentDirectory = "/path/to/project/another";
+        _storage.SaveProjectConfig(ref differentProject);
+        _storage.CurrentDirectory = "/path/to/project/report";
+        _storage.SaveProjectConfig(ref directoryProject);
 
-            var result = parser.Parse("report --this week");
-            result.Invoke();
+        // Save task file and current reference
+        _storage.SaveTaskHistory(lastWeekTask);
+        _storage.SaveTaskHistory(thisWeekTask1);
+        _storage.SaveTaskHistory(thisWeekTask2);
+        _storage.SavePreviousTask(thisWeekTask2);
 
-            _storage.Verify(s => s.LoadTaskHistory(
-                It.IsNotNull<DateTime?>(),   // fromDate = Monday of current week
-                It.IsNotNull<DateTime?>(),   // toDate  = Sunday end-of-day
-                null                          // report always passes null for project filter
-            ), Times.Once);
-        }
+        // Verify the report command loads tasks with the expected date range
+        Console.SetOut(_consoleOutput);
+        Console.SetError(_consoleError);
 
+        var exitCode = command.Parse(cmdArgs).Invoke();
+
+        Console.SetOut(_originalStdOut);
+        Console.SetError(_originalStdErr);
+
+        Console.WriteLine($"Continue_KeepsTagsDescription(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Continue_KeepsTagsDescription() - STDOUT:\n'{_consoleOutput.ToString()}'");
+        Console.WriteLine($"Continue_KeepsTagsDescription() - STDERR:\n'{_consoleError.ToString()}'");
+
+        Assert.Equal(0, exitCode);
+
+        var commandOutput = _consoleOutput.ToString();
+        var commandError = _consoleError.ToString();
+
+        Assert.Empty(commandError);
+        Assert.Matches(@"ReportProject\s+00:11:00", commandOutput);
+        Assert.Matches(@"total\s+00:32:00", commandOutput);
+    }
+
+    /*
         [Fact]
         public void Export_WritesCsvWithExpectedColumns()
         {
@@ -344,18 +397,28 @@ public class FactoryTests : IDisposable
                 if (File.Exists(tempFile)) File.Delete(tempFile);
             }
         }
+       */
 
-        [Fact]
-        public void Export_WithoutFile_FailsWithError()
-        {
-            var parser = BuildParser();
+    [Fact]
+    public void Export_WithoutFile_FailsWithError()
+    {
+        // The --file option is marked Required, so the parser itself rejects it
+        // before any action runs.
+        var command = BuildCommandFactory();
+        string[] cmdArgs = ["export"];
 
-            var result = parser.Parse("export");
-            var errors = result.Errors;
+        Console.SetOut(_consoleOutput);
+        Console.SetError(_consoleError);
 
-            errors.Should().NotBeEmpty();
-            // The --file option is marked Required, so the parser itself rejects it
-            // before any action runs.
-        }
-        */
+        var exitCode = command.Parse(cmdArgs).Invoke();
+
+        Console.SetOut(_originalStdOut);
+        Console.SetError(_originalStdErr);
+
+        Console.WriteLine($"Continue_KeepsTagsDescription(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Continue_KeepsTagsDescription() - STDOUT:\n'{_consoleOutput.ToString()}'");
+        Console.WriteLine($"Continue_KeepsTagsDescription() - STDERR:\n'{_consoleError.ToString()}'");
+
+        Assert.Equal(1, exitCode);
+    }
 }

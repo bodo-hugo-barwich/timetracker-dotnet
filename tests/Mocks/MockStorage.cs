@@ -72,14 +72,10 @@ public class MockStorage : IStorage
 
         if (!_projectsInfos.ContainsKey(ContextId))
         {
-            Console.WriteLine($"prj new: '{projectConfig.Name}@{projectConfig.FullPath}'");
-
             _projectsInfos[ContextId] = new Dictionary<string, Project> { { projectConfig.FullPath, projectConfig } };
         }
         else
         {
-            Console.WriteLine($"prj add: '{projectConfig.Name}@{projectConfig.FullPath}'");
-
             _projectsInfos[ContextId].Add(projectConfig.FullPath, projectConfig);
         }
 
@@ -101,19 +97,13 @@ public class MockStorage : IStorage
         var directoryParts = currentDirectory.Split(Path.DirectorySeparatorChar);
         Project? foundProject = null;
 
-        Console.WriteLine($"prj srh: '{string.Join('|', directoryParts)}'");
-
         for (int idxDir = directoryParts.Length - 1; foundProject == null && idxDir >= 0; idxDir--)
         {
             var projectFile = Path.Combine(string.Join(Path.DirectorySeparatorChar, directoryParts.AsSpan(0, idxDir + 1)), IStorage.PROJECT_CONFIG_FILENAME);
 
-            Console.WriteLine($"prj fl: '{projectFile}'");
-
             if (_projectsInfos[ContextId].ContainsKey(projectFile))
             {
                 foundProject = _projectsInfos[ContextId][projectFile];
-
-                Console.WriteLine($"prj match: '{foundProject.Name}'");
 
                 foundProject?.FullPath = projectFile;
             }
