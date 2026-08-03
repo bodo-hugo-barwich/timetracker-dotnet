@@ -118,13 +118,7 @@ public class CommandFactory
             tags ??= [];
 
             if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
-            {
-                Console.WriteLine($"at: '{at}'");
-
                 startTime = dt;
-
-                Console.WriteLine($"startTime: '{dt.ToString("yyyy-MM-dd HH:mm:ss")}'");
-            }
 
             try
             {
