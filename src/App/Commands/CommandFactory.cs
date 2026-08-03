@@ -5,6 +5,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using CsvHelper;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using TimeTracker.Models;
 using TimeTracker.Services;
@@ -710,6 +712,14 @@ public class CommandFactory
             }
             catch (Exception ex)
             {
+                var exJSON = JsonSerializer.Serialize(ex, new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+                });
+
+                Console.Error.WriteLine($"Command 'export': Exception JSON:\n{exJSON}");
+
                 Console.Error.WriteLine($"Command 'export': Read Tasks failed with Exception! Message: {ex.Message}");
 
                 return 1;
@@ -725,36 +735,24 @@ public class CommandFactory
             try
             {
                 // Export to CSV using CsvHelper
-                using (var stream = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(stream, System.Text.Encoding.UTF8))
-                using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
+                /*var exportedTasks = tasks
+                     .OrderBy(t => t.Start)
+                     .Select(ExportedTask.FromTask)
+                     .ToList();
+                     */
+
+                using var stream = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None);
+                using var writer = new StreamWriter(stream, System.Text.Encoding.UTF8);
+                using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+
+                //csv.WriteRecords(exportedTasks);
+                csv.WriteHeader<ExportedTask>();
+                csv.NextRecord();
+
+                foreach (var task in tasks)
                 {
-                    // Write header
-                    csv.WriteField("Project");
-                    csv.WriteField("Tags");
-                    csv.WriteField("Duration");
-                    csv.WriteField("Start");
-                    csv.WriteField("Stop");
+                    csv.WriteRecord(task.ToExportedTask());
                     csv.NextRecord();
-
-                    // Write task records
-                    foreach (var task in tasks.OrderBy(t => t.Start))
-                    {
-                        var duration = task.Duration ?? TimeSpan.Zero;
-                        var durationStr = FormatDuration(duration);
-                        var startStr = task.Start.ToString("yyyy-MM-dd HH:mm:ss");
-                        var stopStr = task.Stop?.ToString("yyyy-MM-dd HH:mm:ss") ?? "";
-                        var tagsStr = task.Tags != null && task.Tags.Count > 0
-                            ? string.Join(", ", task.Tags)
-                            : "";
-
-                        csv.WriteField(task.Project);
-                        csv.WriteField(tagsStr);
-                        csv.WriteField(durationStr);
-                        csv.WriteField(startStr);
-                        csv.WriteField(stopStr);
-                        csv.NextRecord();
-                    }
                 }
 
                 Console.WriteLine($"Exported {tasks.Count} tasks to {Path.GetFullPath(file)}");
@@ -763,7 +761,7 @@ public class CommandFactory
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Command 'export': Write Export File failed with Exception! Message: {ex.Message}");
+                Console.Error.WriteLine($"Command 'export': Write Export File '{Path.GetFullPath(file)}' failed with Exception! Message: {ex.Message}");
 
                 return 1;
             }

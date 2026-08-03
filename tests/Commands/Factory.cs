@@ -1,8 +1,7 @@
 using Xunit;
 using System.CommandLine;
-//using System.CommandLine.Invocation;
-//using System.CommandLine.Parsing;
-//using Moq;
+using System.Globalization;
+using CsvHelper;
 
 using TimeTracker.Commands;
 using TimeTracker.Services;
@@ -351,9 +350,9 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Continue_KeepsTagsDescription(): Command finished with [{exitCode}].");
-        Console.WriteLine($"Continue_KeepsTagsDescription() - STDOUT:\n'{_consoleOutput.ToString()}'");
-        Console.WriteLine($"Continue_KeepsTagsDescription() - STDERR:\n'{_consoleError.ToString()}'");
+        Console.WriteLine($"Report_ThisWeek(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Report_ThisWeek() - STDOUT:\n'{_consoleOutput.ToString()}'");
+        Console.WriteLine($"Report_ThisWeek() - STDERR:\n'{_consoleError.ToString()}'");
 
         Assert.Equal(0, exitCode);
 
@@ -365,42 +364,109 @@ public class FactoryTests : IDisposable
         Assert.Matches(@"total\s+00:32:00", commandOutput);
     }
 
-    /*
-        [Fact]
-        public void Export_WritesCsvWithExpectedColumns()
+    [Fact]
+    public void Export_3Tasks()
+    {
+        var tempFile = Path.Combine(Path.GetTempFileName());
+
+        var command = BuildCommandFactory();
+        string[] cmdArgs = ["export", "--file", tempFile];
+        var directoryProject = new Project(name: "ExportProject");
+        var startTime = DateTime.Now.AddDays(-1);
+        var exportTask1 = new Models.Task
         {
-            var sampleTasks = new List<TaskModel>
+            Project = directoryProject.Name,
+            Start = startTime,
+            Stop = startTime.AddMinutes(17),
+            Tags = new List<string> { "export", "task", "first" },
+            Description = "First task to export"
+        };
+        var exportTask2 = new Models.Task
+        {
+            Project = directoryProject.Name,
+            Start = startTime.AddHours(3),
+            Stop = startTime.AddHours(3).AddMinutes(21),
+            Tags = new List<string> { "export", "task", "second" },
+            Description = "Second task to export"
+        };
+        var exportTask3 = new Models.Task
+        {
+            Project = directoryProject.Name,
+            Start = startTime.AddHours(5),
+            Stop = startTime.AddHours(5).AddMinutes(11),
+            Tags = new List<string> { "export", "task", "third" },
+            Description = "Third task to export"
+        };
+        List<Models.Task> exportTaskList = new() { exportTask1, exportTask2, exportTask3 };
+
+        _storage.CurrentDirectory = "/path/to/project/export";
+        _storage.SaveProjectConfig(ref directoryProject);
+
+        // Save task file and current reference
+        _storage.SaveTaskHistory(exportTask1);
+        _storage.SaveTaskHistory(exportTask2);
+        _storage.SaveTaskHistory(exportTask3);
+        _storage.SavePreviousTask(exportTask3);
+
+        try
+        {
+            // Verify the export command writes the tasks
+            Console.SetOut(_consoleOutput);
+            Console.SetError(_consoleError);
+
+            var exitCode = command.Parse(cmdArgs).Invoke();
+
+            Console.SetOut(_originalStdOut);
+            Console.SetError(_originalStdErr);
+
+            Console.WriteLine($"Export_3Tasks(): Command finished with [{exitCode}].");
+            Console.WriteLine($"Export_3Tasks() - STDOUT:\n'{_consoleOutput.ToString()}'");
+            Console.WriteLine($"Export_3Tasks() - STDERR:\n'{_consoleError.ToString()}'");
+
+            Assert.Equal(0, exitCode);
+
+            var commandOutput = _consoleOutput.ToString();
+            var commandError = _consoleError.ToString();
+
+            Assert.Empty(commandError);
+            Assert.Contains("Exported 3 tasks", commandOutput);
+
+            using (var reader = new StreamReader(tempFile))
+            using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
             {
-                new() { Project = "Test", Tags = new() { "bug" }, Start = new DateTime(2026, 7, 27, 9, 0, 0), Stop = new DateTime(2026, 7, 27, 10, 0, 0) }
-            };
+                csv.Read();
+                csv.ReadHeader();
 
-            _storage
-                .Setup(s => s.LoadTaskHistory(It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<string?>()))
-                .Returns(sampleTasks);
+                var idxLine = 0;
 
-            var tempFile = Path.Combine(Path.GetTempFileName());
-            var parser = BuildParser();
+                while (csv.Read())
+                {
+                    var record = csv.GetRecord<ExportedTask>();
 
-            try
-            {
-                var result = parser.Parse($"export --file \"{tempFile}\"");
-                var exit = result.Invoke();
+                    // Do something with the record.
+                    var task = record.ToTask();
 
-                exit.Should().Be(0);
-                File.Exists(tempFile).Should().BeTrue();
+                    Console.WriteLine($"Export_3Tasks() - Task: '{task.GetDisplayName()}'");
 
-                var lines = File.ReadAllLines(tempFile);
-                lines[0].Should().Be("Project,Tags,Duration,Start,Stop");
-            }
-            finally
-            {
-                if (File.Exists(tempFile)) File.Delete(tempFile);
+                    if (idxLine < exportTaskList.Count)
+                        Assert.Equal(exportTaskList[idxLine].GetDisplayName(), task.GetDisplayName());
+
+                    idxLine++;
+                }
             }
         }
-       */
+        catch (Exception ex)
+        {
+            Assert.Fail($"Export_3Tasks() failed with Exception! Message: {ex.Message}");
+        }
+        finally
+        {
+            if (File.Exists(tempFile)) File.Delete(tempFile);
+        }
+    }
 
     [Fact]
-    public void Export_WithoutFile_FailsWithError()
+    public void Export_WithoutFile()
     {
         // The --file option is marked Required, so the parser itself rejects it
         // before any action runs.
@@ -415,9 +481,9 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Continue_KeepsTagsDescription(): Command finished with [{exitCode}].");
-        Console.WriteLine($"Continue_KeepsTagsDescription() - STDOUT:\n'{_consoleOutput.ToString()}'");
-        Console.WriteLine($"Continue_KeepsTagsDescription() - STDERR:\n'{_consoleError.ToString()}'");
+        Console.WriteLine($"Export_WithoutFile(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Export_WithoutFile() - STDOUT:\n'{_consoleOutput.ToString()}'");
+        Console.WriteLine($"Export_WithoutFile() - STDERR:\n'{_consoleError.ToString()}'");
 
         Assert.Equal(1, exitCode);
     }
