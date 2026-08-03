@@ -5,8 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using CsvHelper;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 using TimeTracker.Models;
 using TimeTracker.Services;
@@ -712,14 +710,6 @@ public class CommandFactory
             }
             catch (Exception ex)
             {
-                var exJSON = JsonSerializer.Serialize(ex, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-                });
-
-                Console.Error.WriteLine($"Command 'export': Exception JSON:\n{exJSON}");
-
                 Console.Error.WriteLine($"Command 'export': Read Tasks failed with Exception! Message: {ex.Message}");
 
                 return 1;
