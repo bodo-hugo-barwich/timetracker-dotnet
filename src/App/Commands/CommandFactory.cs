@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
-using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using CsvHelper;
+
 using TimeTracker.Models;
 using TimeTracker.Services;
 
@@ -13,11 +13,11 @@ namespace TimeTracker.Commands;
 
 public class CommandFactory
 {
-    private readonly Storage _storage;
+    private readonly IStorage _storage;
     private readonly Projects _projectService;
     private readonly Tasks _taskService;
 
-    public CommandFactory(Storage storage, Projects projectService, Tasks taskService)
+    public CommandFactory(IStorage storage, Projects projectService, Tasks taskService)
     {
         _storage = storage;
         _projectService = projectService;
@@ -58,7 +58,18 @@ public class CommandFactory
         {
             var project = parseResult.GetValue(projectArg);
 
-            _projectService.InitializeProject(projectName: project);
+            try
+            {
+                _projectService.InitializeProject(projectName: project);
+
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'init': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
+            }
         });
 
         return command;
@@ -107,11 +118,20 @@ public class CommandFactory
             tags ??= [];
 
             if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
-            {
                 startTime = dt;
-            }
 
-            _taskService.StartTask(project, [.. tags], description, startTime);
+            try
+            {
+                _taskService.StartTask(project, [.. tags], description, startTime);
+
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'start': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
+            }
         });
 
         return command;
@@ -142,11 +162,20 @@ public class CommandFactory
                 }
 
                 _taskService.StopCurrentTask(stopTime);
+
+                return 0;
             }
             catch (InvalidOperationException ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
-                Environment.Exit(1);
+                Console.Error.WriteLine($"Command 'stop': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'stop': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
             }
         });
 
@@ -209,12 +238,20 @@ public class CommandFactory
                 }
 
                 _taskService.AppendTask(project, [.. tags], description, startTime);
+
+                return 0;
             }
             catch (InvalidOperationException ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Command 'append': Command failed with Exception! Message: {ex.Message}");
 
-                Environment.Exit(1);
+                return 1;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'append': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
             }
         });
 
@@ -252,15 +289,15 @@ public class CommandFactory
 
             tags ??= [];
 
+            DateTime? startTime = null;
+
+            if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
+            {
+                startTime = dt;
+            }
+
             try
             {
-                DateTime? startTime = null;
-
-                if (!string.IsNullOrEmpty(at) && DateTime.TryParse(at, out var dt))
-                {
-                    startTime = dt;
-                }
-
                 if (String.IsNullOrEmpty(description))
                 {
                     _taskService.ContinueLastTask([.. tags], null, startTime);
@@ -269,11 +306,20 @@ public class CommandFactory
                 {
                     _taskService.ContinueLastTask([.. tags], description, startTime);
                 }
+
+                return 0;
             }
             catch (InvalidOperationException ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
-                Environment.Exit(1);
+                Console.Error.WriteLine($"Command 'continue': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'continue': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
             }
         });
 
@@ -286,20 +332,31 @@ public class CommandFactory
 
         command.SetAction(parseResult =>
         {
-            var projects = _projectService.GetAllProjects();
-
-            if (projects.Count == 0)
+            try
             {
-                Console.WriteLine("No projects registered");
-            }
-            else
-            {
-                Console.WriteLine("Registered projects:");
+                var projects = _projectService.GetAllProjects();
 
-                foreach (var (name, path) in projects)
+                if (projects.Count == 0)
                 {
-                    Console.WriteLine($"  {name}: {path}");
+                    Console.WriteLine("No projects registered");
                 }
+                else
+                {
+                    Console.WriteLine("Registered projects:");
+
+                    foreach (var (name, path) in projects)
+                    {
+                        Console.WriteLine($"  {name}: {path}");
+                    }
+                }
+
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'status': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
             }
         });
 
@@ -322,16 +379,22 @@ public class CommandFactory
         {
             Description = "To date"
         };
+        var onDayOption = new Option<string?>("--on", ["-o"])
+        {
+            Description = "On day"
+        };
 
         command.Options.Add(projectOption);
         command.Options.Add(fromOption);
         command.Options.Add(toOption);
+        command.Options.Add(onDayOption);
 
         command.SetAction(parseResult =>
         {
-            var project = parseResult.GetValue(projectOption);
-            var from = parseResult.GetValue(fromOption);
-            var to = parseResult.GetValue(toOption);
+            string? project = parseResult.GetValue(projectOption);
+            string? from = parseResult.GetValue(fromOption);
+            string? to = parseResult.GetValue(toOption);
+            string? on = parseResult.GetValue(onDayOption);
 
             DateTime? fromDate = null;
             DateTime? toDate = null;
@@ -340,28 +403,50 @@ public class CommandFactory
                 fromDate = f;
 
             if (!string.IsNullOrEmpty(to) && DateTime.TryParse(to, out var t))
-                toDate = t;
-
-            var tasks = _storage.LoadTaskHistory(fromDate, toDate, project);
-
-            if (tasks.Count == 0)
             {
-                Console.WriteLine("No tasks found");
+                toDate = t.Date.AddDays(1).AddSeconds(-1);
             }
-            else
+
+            if (!string.IsNullOrEmpty(on) && DateTime.TryParse(on, out var o))
             {
-                var totalDuration = TimeSpan.Zero;
+                fromDate = o.Date;
+                toDate = fromDate.Value.AddDays(1).AddSeconds(-1);
+            }
 
-                foreach (var task in tasks)
+            try
+            {
+                var tasks = _storage.LoadTaskHistory(fromDate, toDate, project);
+
+                if (tasks.Count == 0)
                 {
-                    var duration = task.Duration ?? TimeSpan.Zero;
-                    totalDuration += duration;
-
-                    var durationStr = FormatDuration(duration);
-                    var startStr = task.Start.ToString("yyyy-MM-dd HH:mm:ss");
-                    Console.WriteLine($"{startStr} {durationStr} {task.GetDisplayName()}");
+                    Console.WriteLine("No tasks found");
                 }
-                Console.WriteLine($"\nTotal: {FormatDuration(totalDuration)}");
+                else
+                {
+                    var totalDuration = TimeSpan.Zero;
+
+                    foreach (var task in tasks)
+                    {
+                        var duration = task.Duration ?? TimeSpan.Zero;
+
+                        totalDuration += duration;
+
+                        var durationStr = FormatDuration(duration);
+                        var startStr = task.Start.ToString("yyyy-MM-dd HH:mm:ss");
+
+                        Console.WriteLine($"{startStr} {durationStr} {task.GetDisplayName()}");
+                    }
+
+                    Console.WriteLine($"\nTotal: {FormatDuration(totalDuration)}");
+                }
+
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'list': Command failed with Exception! Message: {ex.Message}");
+
+                return 1;
             }
         });
 
@@ -388,18 +473,24 @@ public class CommandFactory
         {
             Description = "To date"
         };
+        var onDayOption = new Option<string?>("--on", ["-o"])
+        {
+            Description = "On day"
+        };
 
         command.Options.Add(projectOption);
         command.Options.Add(thisOption);
         command.Options.Add(fromOption);
         command.Options.Add(toOption);
+        command.Options.Add(onDayOption);
 
         command.SetAction(parseResult =>
         {
-            var project = parseResult.GetValue(projectOption);
-            var thisPeriod = parseResult.GetValue(thisOption);
+            string? project = parseResult.GetValue(projectOption);
+            string? thisPeriod = parseResult.GetValue(thisOption);
             string? from = parseResult.GetValue(fromOption);
             string? to = parseResult.GetValue(toOption);
+            string? on = parseResult.GetValue(onDayOption);
 
             DateTime? fromDate = null;
             DateTime? toDate = null;
@@ -408,27 +499,40 @@ public class CommandFactory
                 fromDate = f;
 
             if (!string.IsNullOrEmpty(to) && DateTime.TryParse(to, out var t))
-                toDate = t;
+            {
+                toDate = t.Date.AddDays(1).AddSeconds(-1);
+            }
+
+            if (!string.IsNullOrEmpty(on) && DateTime.TryParse(on, out var o))
+            {
+                fromDate = o.Date;
+                toDate = fromDate.Value.AddDays(1).AddSeconds(-1);
+            }
 
             // Parse time period
             if (!string.IsNullOrEmpty(thisPeriod))
             {
                 var now = DateTime.Now;
+
                 switch (thisPeriod.ToLower())
                 {
                     case "day":
                         fromDate ??= now.Date;
                         toDate ??= now.Date.AddDays(1).AddSeconds(-1);
+
                         break;
                     case "week":
                         var dayOfWeek = (int)now.DayOfWeek;
                         var daysToMonday = dayOfWeek == 0 ? 6 : dayOfWeek - 1;
+
                         fromDate ??= now.Date.AddDays(-daysToMonday);
                         toDate ??= fromDate.Value.AddDays(7).AddSeconds(-1);
+
                         break;
                     case "month":
                         fromDate ??= new DateTime(now.Year, now.Month, 1);
                         toDate ??= fromDate.Value.AddMonths(1).AddSeconds(-1);
+
                         break;
                     default:
                         // Try parsing as a specific date
@@ -437,17 +541,29 @@ public class CommandFactory
                             fromDate ??= specificDate.Date;
                             toDate ??= specificDate.Date.AddDays(1).AddSeconds(-1);
                         }
+
                         break;
                 }
             }
 
-            var tasks = _storage.LoadTaskHistory(fromDate, toDate, null);
+            List<Task> tasks;
+
+            try
+            {
+                tasks = _storage.LoadTaskHistory(fromDate, toDate, null);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'report': Read Tasks failed with Exception! Message: {ex.Message}");
+
+                return 1;
+            }
 
             if (tasks.Count == 0)
             {
                 Console.WriteLine("No tasks found");
 
-                return;
+                return 0;
             }
 
             // Group tasks by parent project, then by sub-project
@@ -509,14 +625,11 @@ public class CommandFactory
             }
 
             Console.WriteLine($"{"total",-24} {FormatDuration(totalDuration)}");
+
+            return 0;
         });
 
         return command;
-    }
-
-    private static string FormatDuration(TimeSpan duration)
-    {
-        return $"{(int)duration.TotalHours:D2}:{duration.Minutes:D2}:{duration.Seconds:D2}";
     }
 
     private Command BuildExportCommand()
@@ -540,18 +653,24 @@ public class CommandFactory
         {
             Description = "End date (format: yyyy-MM-dd or yyyy-MM-dd HH:mm)"
         };
+        var onDayOption = new Option<string?>("--on", ["-o"])
+        {
+            Description = "On day"
+        };
 
         command.Options.Add(fileOption);
         command.Options.Add(projectOption);
         command.Options.Add(fromOption);
         command.Options.Add(toOption);
+        command.Options.Add(onDayOption);
 
         command.SetAction(parseResult =>
         {
-            var file = parseResult.GetValue(fileOption);
-            var project = parseResult.GetValue(projectOption);
-            var from = parseResult.GetValue(fromOption);
-            var to = parseResult.GetValue(toOption);
+            string? file = parseResult.GetValue(fileOption);
+            string? project = parseResult.GetValue(projectOption);
+            string? from = parseResult.GetValue(fromOption);
+            string? to = parseResult.GetValue(toOption);
+            string? on = parseResult.GetValue(onDayOption);
 
             if (file == null)
             {
@@ -560,67 +679,77 @@ public class CommandFactory
                 Environment.Exit(1);
             }
 
+            DateTime? fromDate = null;
+            DateTime? toDate = null;
+
+            if (!string.IsNullOrEmpty(from) && DateTime.TryParse(from, out var f))
+                fromDate = f;
+
+            if (!string.IsNullOrEmpty(to) && DateTime.TryParse(to, out var t))
+            {
+                toDate = new DateTime(t.Year, t.Month, t.Day, 23, 59, 59);
+            }
+
+            if (!string.IsNullOrEmpty(on) && DateTime.TryParse(on, out var o))
+            {
+                fromDate = o.Date;
+                toDate = fromDate.Value.AddDays(1).AddSeconds(-1);
+            }
+
+            List<Task> tasks;
+
             try
             {
-                DateTime? fromDate = null;
-                DateTime? toDate = null;
-
-                if (!string.IsNullOrEmpty(from) && DateTime.TryParse(from, out var f))
-                    fromDate = f;
-
-                if (!string.IsNullOrEmpty(to) && DateTime.TryParse(to, out var t))
-                    toDate = t;
-
-                var tasks = _storage.LoadTaskHistory(fromDate, toDate, project);
-
-                if (tasks.Count == 0)
-                {
-                    Console.WriteLine("No tasks found to export");
-                    return;
-                }
-
-                // Export to CSV using CsvHelper
-                using (var stream = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(stream, System.Text.Encoding.UTF8))
-                using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
-                {
-                    // Write header
-                    csv.WriteField("Project");
-                    csv.WriteField("Tags");
-                    csv.WriteField("Duration");
-                    csv.WriteField("Start");
-                    csv.WriteField("Stop");
-                    csv.NextRecord();
-
-                    // Write task records
-                    foreach (var task in tasks.OrderBy(t => t.Start))
-                    {
-                        var duration = task.Duration ?? TimeSpan.Zero;
-                        var durationStr = FormatDuration(duration);
-                        var startStr = task.Start.ToString("dd.MM.yyyy HH:mm:ss");
-                        var stopStr = task.Stop?.ToString("dd.MM.yyyy HH:mm:ss") ?? "";
-                        var tagsStr = task.Tags != null && task.Tags.Count > 0
-                            ? string.Join(", ", task.Tags)
-                            : "";
-
-                        csv.WriteField(task.Project);
-                        csv.WriteField(tagsStr);
-                        csv.WriteField(durationStr);
-                        csv.WriteField(startStr);
-                        csv.WriteField(stopStr);
-                        csv.NextRecord();
-                    }
-                }
-
-                Console.WriteLine($"Exported {tasks.Count} tasks to {Path.GetFullPath(file)}");
+                tasks = _storage.LoadTaskHistory(fromDate, toDate, project);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
-                Environment.Exit(1);
+                Console.Error.WriteLine($"Command 'export': Read Tasks failed with Exception! Message: {ex.Message}");
+
+                return 1;
+            }
+
+            if (tasks.Count == 0)
+            {
+                Console.WriteLine("No tasks found to export");
+
+                return 0;
+            }
+
+            try
+            {
+                // Export to CSV using CsvHelper
+                using var stream = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None);
+                using var writer = new StreamWriter(stream, System.Text.Encoding.UTF8);
+                using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+
+                csv.WriteHeader<ExportedTask>();
+                csv.NextRecord();
+
+                foreach (var task in tasks)
+                {
+                    csv.WriteRecord(task.ToExportedTask());
+                    csv.NextRecord();
+                }
+
+                Console.WriteLine($"Exported {tasks.Count} tasks to {Path.GetFullPath(file)}");
+
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Command 'export': Write Export File '{Path.GetFullPath(file)}' failed with Exception! Message: {ex.Message}");
+
+                return 1;
             }
         });
 
         return command;
     }
+
+    private static string FormatDuration(TimeSpan duration)
+    {
+        return $"{(int)duration.TotalHours:D2}:{duration.Minutes:D2}:{duration.Seconds:D2}";
+    }
+
 }

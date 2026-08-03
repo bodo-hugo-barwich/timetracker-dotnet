@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text.Json;
+//using System.Linq;
+//using System.Text.Json;
 using Xunit;
 
 using TimeTracker.Models;
@@ -12,18 +12,28 @@ namespace TimeTracker.Tests.Services;
 
 public class StorageTests : IDisposable
 {
+    private readonly string _originalWorkingDir;
     private readonly DirectoryInfo _testDir;
     private readonly Storage _storage;
 
     public StorageTests()
     {
-        _testDir = new DirectoryInfo(Path.Combine(Path.GetTempPath(), $"timetracker-test-{Guid.NewGuid()}"));
+        _testDir = new DirectoryInfo(Path.Combine(Path.GetTempPath(), $"timetracker-StorageTests-{Guid.NewGuid()}"));
+
         _testDir.Create();
+
+        _originalWorkingDir = Directory.GetCurrentDirectory();
+
+        Directory.SetCurrentDirectory(_testDir.FullName);
+
         _storage = new Storage(_testDir);
     }
 
     public void Dispose()
     {
+        if (Path.Exists(_originalWorkingDir))
+            Directory.SetCurrentDirectory(_originalWorkingDir);
+
         if (_testDir.Exists)
             _testDir.Delete(recursive: true);
     }
@@ -120,6 +130,73 @@ public class StorageTests : IDisposable
 
         var projectsConfigFile = new FileInfo(Path.Combine(_testDir.FullName, "projects.json"));
         Assert.True(projectsConfigFile.Exists);
+    }
+
+    #endregion
+
+    #region Detect Project Tests
+
+    [Fact]
+    public void FindDirectoryProject_NoProjectFile()
+    {
+        // Arrange
+        var projectDir = Path.Combine(_testDir.FullName, "NoTrackerFile");
+
+        Directory.CreateDirectory(projectDir);
+        Directory.SetCurrentDirectory(projectDir);
+
+        // Act
+        var result = _storage.FindDirectoryProject();
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void FindDirectoryProject_WithProjectFile()
+    {
+        // Arrange
+        var findableProject = new Project(name: "FindableProject");
+        var projectDir = Path.Combine(_testDir.FullName, "FindableProject");
+
+        Directory.CreateDirectory(projectDir);
+        Directory.SetCurrentDirectory(projectDir);
+
+        _storage.SaveProjectConfig(ref findableProject);
+
+        // Act
+        var result = _storage.FindDirectoryProject();
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("FindableProject", result!.Name);
+        Assert.Equal(Path.Combine(projectDir, IStorage.PROJECT_CONFIG_FILENAME), result!.FullPath);
+        Assert.Null(result!.Parent);
+    }
+
+    [Fact]
+    public void FindDirectoryProject_ProjectInParentDirectory()
+    {
+        // Arrange
+        var parentProject = new Project(name: "RootProject");
+        var projectDir = Path.Combine(_testDir.FullName, "ParentDir");
+        var childDir = Path.Combine(projectDir, "child", "nested");
+
+        Directory.CreateDirectory(childDir);
+        Directory.SetCurrentDirectory(projectDir);
+
+        _storage.SaveProjectConfig(ref parentProject);
+
+        Directory.SetCurrentDirectory(childDir);
+
+        // Act
+        var result = _storage.FindDirectoryProject();
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("RootProject", result!.Name);
+        Assert.Equal(Path.Combine(projectDir, IStorage.PROJECT_CONFIG_FILENAME), result!.FullPath);
+        Assert.Null(result!.Parent);
     }
 
     #endregion

@@ -8,10 +8,9 @@ namespace TimeTracker.Services;
 
 public class Projects
 {
-    private readonly Storage _storage;
-    private const string PROJECT_CONFIG_FILENAME = ".tracker.json";
+    private readonly IStorage _storage;
 
-    public Projects(Storage storage)
+    public Projects(IStorage storage)
     {
         _storage = storage;
     }
@@ -23,118 +22,97 @@ public class Projects
     /// </summary>
     public void InitializeProject(string? parentProject = null, string? projectName = null)
     {
-        var cwd = Directory.GetCurrentDirectory();
-
-        projectName ??= new DirectoryInfo(cwd).Name;
-
-        // Create .tracker.json in current directory
-        var projectConfigPath = Path.Combine(cwd, PROJECT_CONFIG_FILENAME);
-
         // Create project config object
-        var projectConfig = new Dictionary<string, string> { { "project", projectName } };
+        Project projectConfig = new(name: projectName, parent: parentProject);
 
-        if (!string.IsNullOrEmpty(parentProject))
-        {
-            projectConfig["parent"] = parentProject;
-        }
-
-        var json = JsonSerializer.Serialize(projectConfig, new JsonSerializerOptions { WriteIndented = true });
-
-        File.WriteAllText(projectConfigPath, json);
+        var projectConfigPath = _storage.SaveProjectConfig(ref projectConfig);
 
         // Register in global projects.json with FULL PATH to .tracker.json
         var projects = _storage.LoadProjectsConfig();
 
-        projects[projectName] = projectConfigPath;  // Store full path to .tracker.json
+        projects[projectConfig.Name] = projectConfigPath;  // Store full path to .tracker.json
 
         _storage.SaveProjectsConfig(projects);
 
-        Console.WriteLine($"Initialized project '{projectName}' in {cwd}");
+        Console.WriteLine($"Project '{projectConfig.Name}': Project was initialized.");
+        Console.WriteLine($"Project Directory: '{Path.GetDirectoryName(projectConfig.FullPath)}{Path.DirectorySeparatorChar}'");
 
-        if (!string.IsNullOrEmpty(parentProject))
+        if (!string.IsNullOrEmpty(projectConfig.Parent))
         {
-            Console.WriteLine($"Parent project: {parentProject}");
+            Console.WriteLine($"Parent Project: '{projectConfig.Parent}'");
         }
 
-        Console.WriteLine($"Created: {projectConfigPath}");
+        Console.WriteLine($"Project File: '{projectConfig.FullPath}'");
     }
 
     /// <summary>
-    /// Find the current project by looking for .tracker.json in current or parent directories
+    /// Get a Project instance providing its name.
+    /// If the requested Project does not exist or is not registered null is returned.
     /// </summary>
-    public static (string ProjectName, string ProjectPath, string? ParentProject)? FindDirectoryProject()
+    public Project? GetProjectByName(string? projectName = null)
     {
-        var cwd = Directory.GetCurrentDirectory();
-        var currentDir = new DirectoryInfo(cwd);
+        string projectPath = string.Empty;
+        Project? foundProject = null;
 
-        // Search upward through directory tree
-        while (currentDir != null)
+        if (projectName != null)
         {
-            var trackerFile = Path.Combine(currentDir.FullName, PROJECT_CONFIG_FILENAME);
-            if (File.Exists(trackerFile))
-            {
-                try
-                {
-                    var json = File.ReadAllText(trackerFile);
-                    var config = JsonSerializer.Deserialize<JsonElement>(json);
+            var projects = _storage.LoadProjectsConfig();
 
-                    if (config.TryGetProperty("project", out var projectNameElem))
-                    {
-                        var projectName = projectNameElem.GetString();
-                        if (!string.IsNullOrEmpty(projectName))
-                        {
-                            // Check for explicit parent reference
-                            string? parentProject = null;
-                            if (config.TryGetProperty("parent", out var parentElem))
-                            {
-                                parentProject = parentElem.GetString();
-                            }
+            if (projects == null || !projects.ContainsKey(projectName))
+                //The requested Project does not exist or is not registered
+                return foundProject;
 
-                            // Return project name, directory, and optional parent
-                            return (projectName, currentDir.FullName, parentProject);
-                        }
-                    }
-                }
-                catch
-                {
-                    // Continue searching
-                }
-            }
-
-            currentDir = currentDir.Parent;
+            projectPath = projects[projectName];
         }
 
-        return null;
+        if (!string.IsNullOrEmpty(projectPath))
+        {
+            // Auto-detect project from current directory
+            foundProject = _storage.LoadProjectConfig(projectPath);
+        }
+        else
+        {
+            foundProject = _storage.FindDirectoryProject();
+        }
+
+        return foundProject;
     }
 
-    /// <summary>
-    /// Get the project name from the current directory or parent directories
-    /// </summary>
-    public static string? GetDirectoryProjectName()
-    {
-        var projectInfo = FindDirectoryProject();
+    /*
+        /// <summary>
+        /// Get the project name from the current directory or parent directories
+        /// </summary>
+        public static string? GetDirectoryProjectName()
+        {
+            var projectInfo = _storage.FindDirectoryProject();
 
-        return projectInfo?.ProjectName;
-    }
+            return projectInfo?.Name;
+        }
+        */
 
-    /// <summary>
-    /// Get the project directory path
-    /// </summary>
-    public static string? GetProjectPath()
-    {
-        var projectInfo = FindDirectoryProject();
-        return projectInfo?.ProjectPath;
-    }
+    /*
+        /// <summary>
+        /// Get the project directory path
+        /// </summary>
+        public static string? GetProjectPath()
+        {
+            var projectInfo = _storage.FindDirectoryProject();
 
-    /// <summary>
-    /// Get the parent project name if explicitly defined
-    /// </summary>
-    public static string? GetParentProject()
-    {
-        var projectInfo = FindDirectoryProject();
+            return projectInfo?.FullPath;
+        }
+        */
 
-        return projectInfo?.ParentProject;
-    }
+    /*
+        /// <summary>
+        /// Get the parent project name if explicitly defined
+        /// </summary>
+        public static string? GetParentProject()
+        {
+            var projectInfo = _storage.FindDirectoryProject();
+
+            return projectInfo?.Parent;
+        }
+    */
 
     /// <summary>
     /// Get all registered projects
@@ -177,9 +155,8 @@ public class Projects
             var config = JsonSerializer.Deserialize<JsonElement>(json);
 
             if (config.TryGetProperty("parent", out var parentElem))
-            {
                 return parentElem.GetString();
-            }
+
         }
         catch
         {
