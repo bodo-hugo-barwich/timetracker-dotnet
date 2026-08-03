@@ -135,7 +135,7 @@ public class ListCommandTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"List_FromTo(): Command finished with [{exitCode}].");
+        Console.WriteLine($"List_FromTo(): Command  'list' finished with [{exitCode}].");
         Console.WriteLine($"List_FromTo() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"List_FromTo() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -216,7 +216,7 @@ public class ListCommandTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"List_OnDay(): Command finished with [{exitCode}].");
+        Console.WriteLine($"List_OnDay(): Command 'list' finished with [{exitCode}].");
         Console.WriteLine($"List_OnDay() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"List_OnDay() - STDERR:\n'{_consoleError.ToString()}'");
 

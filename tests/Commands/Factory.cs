@@ -84,7 +84,7 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Init_WithProject(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Init_WithProject(): Command 'init' finished with [{exitCode}].");
         Console.WriteLine($"Init_WithProject() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"Init_WithProject() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -123,7 +123,7 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Start_WithTimeProjectTagsDescription(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Start_WithTimeProjectTagsDescription(): Command 'start' finished with [{exitCode}].");
         Console.WriteLine($"Start_WithTimeProjectTagsDescription() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"Start_WithTimeProjectTagsDescription() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -155,7 +155,7 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Start_DetectsExistingProject(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Start_DetectsExistingProject(): Command 'start' finished with [{exitCode}].");
         Console.WriteLine($"Start_DetectsExistingProject() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"Start_DetectsExistingProject() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -189,7 +189,7 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Stop_NoRunningTask(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Stop_NoRunningTask(): Command 'stop' finished with [{exitCode}].");
         Console.WriteLine($"Stop_NoRunningTask() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"Stop_NoRunningTask() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -231,7 +231,7 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Continue_WithDescription(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Continue_WithDescription(): Command 'continue' finished with [{exitCode}].");
         Console.WriteLine($"Continue_WithDescription() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"Continue_WithDescription() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -273,7 +273,7 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Continue_KeepsTagsDescription(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Continue_KeepsTagsDescription(): Command 'continue' finished with [{exitCode}].");
         Console.WriteLine($"Continue_KeepsTagsDescription() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"Continue_KeepsTagsDescription() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -350,7 +350,7 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Report_ThisWeek(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Report_ThisWeek(): Command 'report' finished with [{exitCode}].");
         Console.WriteLine($"Report_ThisWeek() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"Report_ThisWeek() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -419,7 +419,7 @@ public class FactoryTests : IDisposable
             Console.SetOut(_originalStdOut);
             Console.SetError(_originalStdErr);
 
-            Console.WriteLine($"Export_3Tasks(): Command finished with [{exitCode}].");
+            Console.WriteLine($"Export_3Tasks(): Command 'export' finished with [{exitCode}].");
             Console.WriteLine($"Export_3Tasks() - STDOUT:\n'{_consoleOutput.ToString()}'");
             Console.WriteLine($"Export_3Tasks() - STDERR:\n'{_consoleError.ToString()}'");
 
@@ -481,7 +481,7 @@ public class FactoryTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Export_WithoutFile(): Command finished with [{exitCode}].");
+        Console.WriteLine($"Export_WithoutFile(): Command 'export' finished with [{exitCode}].");
         Console.WriteLine($"Export_WithoutFile() - STDOUT:\n'{_consoleOutput.ToString()}'");
         Console.WriteLine($"Export_WithoutFile() - STDERR:\n'{_consoleError.ToString()}'");
 
