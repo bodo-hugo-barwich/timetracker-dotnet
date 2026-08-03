@@ -725,17 +725,10 @@ public class CommandFactory
             try
             {
                 // Export to CSV using CsvHelper
-                /*var exportedTasks = tasks
-                     .OrderBy(t => t.Start)
-                     .Select(ExportedTask.FromTask)
-                     .ToList();
-                     */
-
                 using var stream = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None);
                 using var writer = new StreamWriter(stream, System.Text.Encoding.UTF8);
                 using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
 
-                //csv.WriteRecords(exportedTasks);
                 csv.WriteHeader<ExportedTask>();
                 csv.NextRecord();
 

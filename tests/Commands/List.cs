@@ -135,9 +135,9 @@ public class ListCommandTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Report_ThisWeek(): Command finished with [{exitCode}].");
-        Console.WriteLine($"Report_ThisWeek() - STDOUT:\n'{_consoleOutput.ToString()}'");
-        Console.WriteLine($"Report_ThisWeek() - STDERR:\n'{_consoleError.ToString()}'");
+        Console.WriteLine($"List_FromTo(): Command finished with [{exitCode}].");
+        Console.WriteLine($"List_FromTo() - STDOUT:\n'{_consoleOutput.ToString()}'");
+        Console.WriteLine($"List_FromTo() - STDERR:\n'{_consoleError.ToString()}'");
 
         Assert.Equal(0, exitCode);
 
@@ -216,9 +216,9 @@ public class ListCommandTests : IDisposable
         Console.SetOut(_originalStdOut);
         Console.SetError(_originalStdErr);
 
-        Console.WriteLine($"Report_ThisWeek(): Command finished with [{exitCode}].");
-        Console.WriteLine($"Report_ThisWeek() - STDOUT:\n'{_consoleOutput.ToString()}'");
-        Console.WriteLine($"Report_ThisWeek() - STDERR:\n'{_consoleError.ToString()}'");
+        Console.WriteLine($"List_OnDay(): Command finished with [{exitCode}].");
+        Console.WriteLine($"List_OnDay() - STDOUT:\n'{_consoleOutput.ToString()}'");
+        Console.WriteLine($"List_OnDay() - STDERR:\n'{_consoleError.ToString()}'");
 
         Assert.Equal(0, exitCode);
 
